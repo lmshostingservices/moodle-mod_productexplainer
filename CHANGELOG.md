@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.2.1] - 2026-12-01
+
+### Added
+- AI Course Builder: when the course has "Pictures and voiceover", each of the deck's seven slides gets a voiceover through the editor's own narration route (3 credits a slide, shown in the estimate; free on the site's own voice with Bring your own AI), and the deck opens with voiceover on. If a slide cannot be narrated, the deck still completes with the rest.
+
 ## [1.2.0] - 2026-11-26
 
 ### Added
