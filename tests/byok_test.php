@@ -193,6 +193,10 @@ final class byok_test extends \advanced_testcase {
 
     /**
      * Each kind of work follows its own Central Config setting.
+     *
+     * @covers \mod_productexplainer\byok
+     * @covers \mod_productexplainer\local\byok\engine
+     * @covers \mod_productexplainer\aicoursebuilder\generator
      */
     public function test_state_follows_central_config(): void {
         $this->assertSame(['text' => true, 'image' => true, 'voice' => true], byok::state());
@@ -203,6 +207,10 @@ final class byok_test extends \advanced_testcase {
 
     /**
      * A product deck is written on the site's own AI with the service's prompt, without LMS Labs credentials.
+     *
+     * @covers \mod_productexplainer\byok
+     * @covers \mod_productexplainer\local\byok\engine
+     * @covers \mod_productexplainer\aicoursebuilder\generator
      */
     public function test_product_deck_on_own_ai(): void {
         $slides = array_fill(0, 8, ['type' => 'product-overview', 'title' => 'Overview', 'content' => new \stdClass()]);
@@ -219,13 +227,19 @@ final class byok_test extends \advanced_testcase {
         $this->assertCount(1, $sent);
         $this->assertStringContainsString('Generate a 8-slide product training manifest', $sent[0]['body']['system']);
         $this->assertStringContainsString('Use American English spelling', $sent[0]['body']['system']);
-        $this->assertStringContainsString("Product name: Torque wrench\n\nProduct document content:\nClicks at the set torque.",
-            $sent[0]['body']['messages'][0]['content'][0]['text']);
+        $this->assertStringContainsString(
+            "Product name: Torque wrench\n\nProduct document content:\nClicks at the set torque.",
+            $sent[0]['body']['messages'][0]['content'][0]['text']
+        );
         $this->assertSame(13000, $sent[0]['body']['max_tokens']);
     }
 
     /**
      * A deck the model cuts short is refused with the service's message.
+     *
+     * @covers \mod_productexplainer\byok
+     * @covers \mod_productexplainer\local\byok\engine
+     * @covers \mod_productexplainer\aicoursebuilder\generator
      */
     public function test_product_deck_cut_short(): void {
         $this->answers = [json_encode(['slides' => [['type' => 'faq']]])];
@@ -241,6 +255,10 @@ final class byok_test extends \advanced_testcase {
 
     /**
      * A concept deck gets the service's picture prompts and mode.
+     *
+     * @covers \mod_productexplainer\byok
+     * @covers \mod_productexplainer\local\byok\engine
+     * @covers \mod_productexplainer\aicoursebuilder\generator
      */
     public function test_concept_deck_on_own_ai(): void {
         $this->answers = [json_encode($this->concept())];
@@ -250,21 +268,29 @@ final class byok_test extends \advanced_testcase {
         $this->assertTrue($result['success']);
         $slides = $result['manifest']->slides;
         $this->assertCount(7, $slides);
-        $this->assertStringStartsWith('Portrait of cx-introduction scene Use only fictional, unbranded surroundings.',
-            $slides[0]->imagePrompt);
+        $this->assertStringStartsWith(
+            'Portrait of cx-introduction scene Use only fictional, unbranded surroundings.',
+            $slides[0]->imagePrompt
+        );
         $this->assertStringStartsWith('Portrait photograph illustrating Summary: {"reflectionQuestion"', $slides[6]->imagePrompt);
         $this->assertSame('concept', $result['manifest']->mode);
         $sent = $this->text_requests();
         $this->assertCount(1, $sent);
         $this->assertStringContainsString('LANGUAGE REQUIREMENT: ALL text content in this JSON response MUST be written ' .
             'entirely in Thai', $sent[0]['body']['system']);
-        $this->assertStringContainsString("Concept: Pre-start checks\nWorkplace context: warehouse\nTarget learner: forklift " .
+        $this->assertStringContainsString(
+            "Concept: Pre-start checks\nWorkplace context: warehouse\nTarget learner: forklift " .
             "operator\nNationality/cultural context: Thai\nOutput language: Thai\nLearning objective: Check daily",
-            $sent[0]['body']['messages'][0]['content'][0]['text']);
+            $sent[0]['body']['messages'][0]['content'][0]['text']
+        );
     }
 
     /**
      * An incomplete quiz is repaired once, as the service does, and a second failure is reported.
+     *
+     * @covers \mod_productexplainer\byok
+     * @covers \mod_productexplainer\local\byok\engine
+     * @covers \mod_productexplainer\aicoursebuilder\generator
      */
     public function test_concept_quiz_repair(): void {
         $this->answers = [json_encode($this->concept(false)), json_encode(['quizQuestions' => $this->quiz()])];
@@ -273,8 +299,10 @@ final class byok_test extends \advanced_testcase {
         $this->assertCount(5, $result['manifest']->quizQuestions);
         $sent = $this->text_requests();
         $this->assertCount(2, $sent);
-        $this->assertStringContainsString('Return JSON {"quizQuestions":[...]} with exactly five distinct questions.',
-            $sent[1]['body']['system']);
+        $this->assertStringContainsString(
+            'Return JSON {"quizQuestions":[...]} with exactly five distinct questions.',
+            $sent[1]['body']['system']
+        );
         $this->assertSame(2400, $sent[1]['body']['max_tokens']);
 
         $this->requests = [];
@@ -286,6 +314,10 @@ final class byok_test extends \advanced_testcase {
 
     /**
      * A failed provider call reports the provider's message, as the service reports its own.
+     *
+     * @covers \mod_productexplainer\byok
+     * @covers \mod_productexplainer\local\byok\engine
+     * @covers \mod_productexplainer\aicoursebuilder\generator
      */
     public function test_concept_provider_failure(): void {
         $result = byok::concept(['conceptName' => 'Pre-start checks']);
@@ -295,6 +327,10 @@ final class byok_test extends \advanced_testcase {
 
     /**
      * A slide picture is drawn on the site's own image AI in portrait and returned as the service returns it.
+     *
+     * @covers \mod_productexplainer\byok
+     * @covers \mod_productexplainer\local\byok\engine
+     * @covers \mod_productexplainer\aicoursebuilder\generator
      */
     public function test_slide_picture_on_own_ai(): void {
         $result = byok::image(['siteId' => '', 'apiKey' => '', 'imagePrompt' => 'A nurse checks a chart in a ward',
@@ -314,6 +350,10 @@ final class byok_test extends \advanced_testcase {
 
     /**
      * Narration on a Google key uses the same Chirp 3 HD voice at normal speed, and reports the Ogg length.
+     *
+     * @covers \mod_productexplainer\byok
+     * @covers \mod_productexplainer\local\byok\engine
+     * @covers \mod_productexplainer\aicoursebuilder\generator
      */
     public function test_narration_on_google_key(): void {
         $result = byok::tts(['siteId' => null, 'apiKey' => null, 'text' => "## Step one\n--- Check   the brakes.",
@@ -333,6 +373,10 @@ final class byok_test extends \advanced_testcase {
 
     /**
      * Narration on an OpenAI key gets the closest OpenAI voice.
+     *
+     * @covers \mod_productexplainer\byok
+     * @covers \mod_productexplainer\local\byok\engine
+     * @covers \mod_productexplainer\aicoursebuilder\generator
      */
     public function test_narration_on_openai_key(): void {
         set_config('vendor_voice', 'openai', 'local_aiconfig');
@@ -345,6 +389,10 @@ final class byok_test extends \advanced_testcase {
 
     /**
      * A rate-limited voice is tried four times, then reported with the service's message.
+     *
+     * @covers \mod_productexplainer\byok
+     * @covers \mod_productexplainer\local\byok\engine
+     * @covers \mod_productexplainer\aicoursebuilder\generator
      */
     public function test_narration_rate_limited(): void {
         $this->voiceerror = 'RESOURCE_EXHAUSTED: quota';
@@ -355,12 +403,18 @@ final class byok_test extends \advanced_testcase {
         $this->assertCount(4, $this->requests);
         $this->assertFalse($result['success']);
         $this->assertSame('quota', $result['errorType']);
-        $this->assertSame('Voice generation temporarily unavailable due to rate limits. Please try again in a minute.',
-            $result['error']);
+        $this->assertSame(
+            'Voice generation temporarily unavailable due to rate limits. Please try again in a minute.',
+            $result['error']
+        );
     }
 
     /**
      * AI Course Builder builds a full concept deck, pictures included, with no credits and no LMS Labs credentials.
+     *
+     * @covers \mod_productexplainer\byok
+     * @covers \mod_productexplainer\local\byok\engine
+     * @covers \mod_productexplainer\aicoursebuilder\generator
      */
     public function test_course_builder_on_own_ai(): void {
         global $DB;
@@ -376,19 +430,30 @@ final class byok_test extends \advanced_testcase {
         ]);
         $this->assertSame((string) $this->activity->id, $id);
         $manifest = local\manifest_storage::decode(
-            $DB->get_field('productexplainer', 'manifestjson', ['id' => $this->activity->id]));
+            $DB->get_field('productexplainer', 'manifestjson', ['id' => $this->activity->id])
+        );
         $this->assertSame('concept', $manifest['mode']);
         $withpictures = array_filter($manifest['slides'], function ($slide) {
             return !empty($slide['imageUrl']);
         });
         $this->assertCount(7, $withpictures);
-        $files = get_file_storage()->get_area_files(\context_module::instance($this->cm->id)->id, 'mod_productexplainer',
-            'slideimages', $this->activity->id, 'filename', false);
+        $files = get_file_storage()->get_area_files(
+            \context_module::instance($this->cm->id)->id,
+            'mod_productexplainer',
+            'slideimages',
+            $this->activity->id,
+            'filename',
+            false
+        );
         $this->assertCount(7, $files);
     }
 
     /**
      * The service's narration pieces: one Ogg clip when short, MP3 pieces split at sentences when long.
+     *
+     * @covers \mod_productexplainer\byok
+     * @covers \mod_productexplainer\local\byok\engine
+     * @covers \mod_productexplainer\aicoursebuilder\generator
      */
     public function test_long_narration_is_split(): void {
         $sentence = str_repeat('word ', 99) . 'end. ';

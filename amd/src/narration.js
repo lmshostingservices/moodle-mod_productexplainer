@@ -17,7 +17,7 @@
  * Canonical narration scripts and publication validation.
  *
  * @module     mod_productexplainer/narration
- * @package    mod_productexplainer
+ * @package
  * @copyright  2026 AI Grader
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -60,25 +60,57 @@ define('mod_productexplainer/narration', [], function() {
         scenarios: 'situation pitch', upsells: 'product reason', issues: 'problem solution',
         tips: 'tip', components: 'name description', steps: 'step detail', keyTakeaways: 'point'
     };
+    /**
+     *
+     * @param {*} slide
+     */
     function resolve(slide) {
-        if (slide.narrationMode === 'override') return String(slide.narrationOverride || '').trim();
+        if (slide.narrationMode === 'override') {
+ return String(slide.narrationOverride || '').trim();
+}
         var parts = [];
+        /**
+         *
+         * @param {*} value
+         */
         function add(value) {
-            if (typeof value !== 'string' && typeof value !== 'number') return;
+            if (typeof value !== 'string' && typeof value !== 'number') {
+ return;
+}
             var text = String(value).trim();
-            if (!text) return;
-            if (!/[.!?]$/.test(text)) text += '.';
+            if (!text) {
+ return;
+}
+            if (!/[.!?]$/.test(text)) {
+ text += '.';
+}
             parts.push(text);
         }
+        /**
+         *
+         * @param {*} value
+         * @param {*} key
+         * @param {*} depth
+         */
         function walk(value, key, depth) {
-            if (depth > 6) return;
-            if (Array.isArray(value)) { value.forEach(function(v) { walk(v, key, depth + 1); }); return; }
+            if (depth > 6) {
+ return;
+}
+            if (Array.isArray(value)) {
+ value.forEach(function(v) {
+ walk(v, key, depth + 1);
+}); return;
+}
             if (value && typeof value === 'object') {
                 var keys = nested[key] ? nested[key].split(' ') : Object.keys(value).filter(function(k) {
                     return !/url|prompt|icon|color|colour|voiceover|narration|^_|class|mustWatch/i.test(k);
                 });
-                keys.forEach(function(k) { walk(value[k], k, depth + 1); });
-            } else add(value);
+                keys.forEach(function(k) {
+ walk(value[k], k, depth + 1);
+});
+            } else {
+ add(value);
+}
         }
         add(slide.title);
         var c = slide.content || {};
@@ -86,13 +118,23 @@ define('mod_productexplainer/narration', [], function() {
             fields[slide.type].split(' ').filter(Boolean).forEach(function(k) {
                 walk(k === 'productName' ? (c[k] || slide[k]) : c[k], k, 0);
             });
-        } else walk(c, '', 0);
+        } else {
+ walk(c, '', 0);
+}
         return parts.join('  ');
     }
+    /**
+     *
+     * @param {*} slide
+     */
     function stale(slide) {
         var source = typeof slide.generatedNarrationText === 'string' ? slide.generatedNarrationText : slide.narrationBaselineText;
         return !!slide.voiceoverUrl && typeof source === 'string' && source !== resolve(slide);
     }
+    /**
+     *
+     * @param {*} slide
+     */
     function incomplete(slide) {
         return !slide.narrationOmitted && (stale(slide)
             || (slide.narrationRequested && (!slide.voiceoverUrl || slide.narrationGenerationFailed)));

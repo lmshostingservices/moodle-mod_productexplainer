@@ -8,11 +8,11 @@
 //
 // Moodle is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle. If not, see <http://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * Narration service audio validation.
@@ -21,6 +21,7 @@
  * @copyright  2026 AI Grader
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace mod_productexplainer\local;
 
 /**
@@ -44,15 +45,18 @@ class audio_format {
     public static function decode(string $base64, string $type = ''): array {
         $bytes = base64_decode($base64, true);
         if ($bytes === false || strlen($bytes) < 512) {
-            throw new \InvalidArgumentException('The narration service returned invalid or empty audio. Existing recordings are retained.');
+            throw new \InvalidArgumentException('The narration service returned invalid or empty audio. Existing ' .
+                'recordings are retained.');
         }
         $detected = '';
         if (substr($bytes, 0, 4) === 'OggS') {
             $detected = 'audio/ogg';
-        } else if (substr($bytes, 0, 3) === 'ID3'
+        } else if (
+            substr($bytes, 0, 3) === 'ID3'
                 || (ord($bytes[0]) === 255 && (ord($bytes[1]) & 224) === 224
                     && (ord($bytes[1]) & 6) !== 0 && (ord($bytes[2]) & 240) !== 240
-                    && (ord($bytes[2]) & 12) !== 12)) {
+                    && (ord($bytes[2]) & 12) !== 12)
+        ) {
             $detected = 'audio/mpeg';
         } else if (substr($bytes, 0, 4) === 'RIFF' && substr($bytes, 8, 4) === 'WAVE') {
             $detected = 'audio/wav';
@@ -64,7 +68,8 @@ class audio_format {
         $extensions = ['audio/ogg' => 'ogg', 'audio/mpeg' => 'mp3', 'audio/wav' => 'wav'];
         // Legacy responses omitted MIME: infer from the bytes, never assume Ogg.
         if ($detected === '' || ($type !== '' && $type !== $detected)) {
-            throw new \InvalidArgumentException('The narration service returned an unsupported audio format or a MIME/signature mismatch. Existing recordings are retained.');
+            throw new \InvalidArgumentException('The narration service returned an unsupported audio format or a MIME/' .
+                'signature mismatch. Existing recordings are retained.');
         }
         return ['bytes' => $bytes, 'type' => $detected, 'extension' => $extensions[$detected]];
     }

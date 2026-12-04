@@ -19,12 +19,22 @@
  *
  * @package    mod_productexplainer
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
-
+/**
+ * Restore productexplainer activity structure step class.
+ *
+ * @package    mod_productexplainer
+ * @copyright  2026 AI Grader
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 class restore_productexplainer_activity_structure_step extends restore_activity_structure_step {
+    /**
+     * Define structure.
+     *
+     * @return mixed
+     */
     protected function define_structure() {
         $paths = [];
         $userinfo = $this->get_setting_value('userinfo');
@@ -32,14 +42,25 @@ class restore_productexplainer_activity_structure_step extends restore_activity_
         $paths[] = new restore_path_element('productexplainer', '/activity/productexplainer');
 
         if ($userinfo) {
-            $paths[] = new restore_path_element('productexplainer_attempt',   '/activity/productexplainer/attempts/attempt');
-            $paths[] = new restore_path_element('productexplainer_slidetime', '/activity/productexplainer/attempts/attempt/slidetimes/slidetime');
-            $paths[] = new restore_path_element('productexplainer_answer',    '/activity/productexplainer/attempts/attempt/answers/answer');
+            $paths[] = new restore_path_element('productexplainer_attempt', '/activity/productexplainer/attempts/attempt');
+            $paths[] = new restore_path_element(
+                'productexplainer_slidetime',
+                '/activity/productexplainer/attempts/attempt/slidetimes/slidetime',
+            );
+            $paths[] = new restore_path_element(
+                'productexplainer_answer',
+                '/activity/productexplainer/attempts/attempt/answers/answer',
+            );
         }
 
         return $this->prepare_activity_structure($paths);
     }
 
+    /**
+     * Process productexplainer.
+     *
+     * @param mixed $data
+     */
     protected function process_productexplainer($data) {
         global $DB;
 
@@ -53,6 +74,11 @@ class restore_productexplainer_activity_structure_step extends restore_activity_
         $this->apply_activity_instance($newitemid);
     }
 
+    /**
+     * Process productexplainer attempt.
+     *
+     * @param mixed $data
+     */
     protected function process_productexplainer_attempt($data) {
         global $DB;
 
@@ -68,6 +94,11 @@ class restore_productexplainer_activity_structure_step extends restore_activity_
         $this->set_mapping('productexplainer_attempt', $oldid, $newitemid);
     }
 
+    /**
+     * Process productexplainer slidetime.
+     *
+     * @param mixed $data
+     */
     protected function process_productexplainer_slidetime($data) {
         global $DB;
 
@@ -79,6 +110,11 @@ class restore_productexplainer_activity_structure_step extends restore_activity_
         $this->set_mapping('productexplainer_slidetime', $oldid, $newitemid);
     }
 
+    /**
+     * Process productexplainer answer.
+     *
+     * @param mixed $data
+     */
     protected function process_productexplainer_answer($data) {
         global $DB;
 
@@ -90,6 +126,11 @@ class restore_productexplainer_activity_structure_step extends restore_activity_
         $this->set_mapping('productexplainer_answer', $oldid, $newitemid);
     }
 
+    /**
+     * After execute.
+     *
+     * @return mixed
+     */
     protected function after_execute() {
         global $DB;
 
@@ -126,8 +167,14 @@ class restore_productexplainer_activity_structure_step extends restore_activity_
                     $path = $m[2];
                     $dir = dirname($path);
                     $file = basename($path);
-                    return \moodle_url::make_pluginfile_url($contextid, 'mod_productexplainer', $m[1], $newid,
-                        ($dir === '/' || $dir === '.') ? '/' : $dir . '/', $file)->out(false);
+                    return \moodle_url::make_pluginfile_url(
+                        $contextid,
+                        'mod_productexplainer',
+                        $m[1],
+                        $newid,
+                        ($dir === '/' || $dir === '.') ? '/' : $dir . '/',
+                        $file
+                    )->out(false);
                 },
                 $value
             );
@@ -138,8 +185,12 @@ class restore_productexplainer_activity_structure_step extends restore_activity_
         });
         if ($changed) {
             $json = json_encode($manifest);
-            $DB->set_field('productexplainer', 'manifestjson',
-                $compressed ? 'gz:' . base64_encode(gzencode($json, 6)) : $json, ['id' => $newid]);
+            $DB->set_field(
+                'productexplainer',
+                'manifestjson',
+                $compressed ? 'gz:' . base64_encode(gzencode($json, 6)) : $json,
+                ['id' => $newid]
+            );
         }
     }
 }

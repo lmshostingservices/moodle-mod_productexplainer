@@ -27,6 +27,7 @@
  */
 
 require('../../config.php');
+// phpcs:disable moodle.Commenting.MissingDocblock.File -- template-style page with inline HTML blocks.
 
 $id = required_param('id', PARAM_INT);
 
@@ -47,16 +48,16 @@ $PAGE->set_title(format_string($pe->name) . ' - ' . get_string('viewreports', 'p
 $PAGE->set_heading(format_string($course->fullname));
 $PAGE->set_context($context);
 
-$verStr  = get_config('mod_productexplainer', 'version');
-$backUrl = (new moodle_url('/mod/productexplainer/view.php', ['id' => $id]))->out(false);
-$ajaxUrl = (new moodle_url('/mod/productexplainer/ajax.php'))->out(false);
+$verstr  = get_config('mod_productexplainer', 'version');
+$backurl = (new moodle_url('/mod/productexplainer/view.php', ['id' => $id]))->out(false);
+$ajaxurl = (new moodle_url('/mod/productexplainer/ajax.php'))->out(false);
 
-$PAGE->requires->css(new moodle_url('/mod/productexplainer/styles.css', ['ver' => $verStr]));
+$PAGE->requires->css(new moodle_url('/mod/productexplainer/styles.css', ['ver' => $verstr]));
 $PAGE->requires->js_call_amd('mod_productexplainer/report', 'init', [[
     'cmid'    => $cm->id,
     'sesskey' => sesskey(),
-    'ajaxUrl' => $ajaxUrl,
-    'backUrl' => $backUrl,
+    'ajaxUrl' => $ajaxurl,
+    'backUrl' => $backurl,
 ]]);
 
 echo $OUTPUT->header();
@@ -69,7 +70,7 @@ echo $OUTPUT->header();
       <h2 class="pe-rpt-title">Analytics: <?php echo format_string($pe->name); ?></h2>
       <p class="pe-rpt-subtitle">Student performance &amp; engagement data for this AI Slide Flow activity</p>
     </div>
-    <a href="<?php echo $backUrl; ?>" class="btn btn-secondary btn-sm">Back to Activity</a>
+    <a href="<?php echo $backurl; ?>" class="btn btn-secondary btn-sm">Back to Activity</a>
   </div>
 
   <!-- ── Loading state ─────────────────────────────────────────────────── -->

@@ -8,11 +8,11 @@
 //
 // Moodle is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle. If not, see <http://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * Standalone canonical narration, export and MIME regression harness.
@@ -21,16 +21,44 @@
  * @copyright  2026 AI Grader
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
+defined('MOODLE_INTERNAL') || die();
+
 require_once(__DIR__ . '/../classes/local/narration.php');
 require_once(__DIR__ . '/../classes/local/audio_format.php');
 require_once(__DIR__ . '/../classes/local/exporter.php');
 use mod_productexplainer\local\narration;
 use mod_productexplainer\local\audio_format;
 use mod_productexplainer\local\exporter;
-function format_string($value) { return htmlspecialchars($value); }
-function userdate($value) { return '2026-07-17'; }
+/**
+ * Format string.
+ *
+ * @param mixed $value
+ * @return mixed
+ */
+function format_string($value) {
+    return htmlspecialchars($value);
+}
+/**
+ * Userdate.
+ *
+ * @param mixed $value
+ * @return mixed
+ */
+function userdate($value) {
+    return '2026-07-17';
+}
+/**
+ * Check.
+ *
+ * @param mixed $value
+ * @param mixed $message
+ */
 function check($value, $message) {
-    if (!$value) { fwrite(STDERR, $message . "\n"); exit(1); }
+    if (!$value) {
+        fwrite(STDERR, $message . "\n");
+        exit(1);
+    }
 }
 $slides = json_decode(stream_get_contents(STDIN), true);
 $scripts = array_map([narration::class, 'resolve'], $slides);
@@ -42,7 +70,10 @@ check(array_column($export->to_array()['slides'], 'narration') === $scripts, 'JS
 check(strpos($export->to_text(), 'Teacher exact script!') !== false, 'Text export ignores teacher override');
 check(strpos($export->to_markdown(), 'Teacher exact script!') !== false, 'Markdown export ignores teacher override');
 check(!narration::incomplete(['voiceoverUrl' => '/old.ogg', 'title' => 'Existing']), 'Legacy audio was gratuitously blocked');
-check(narration::incomplete(['voiceoverUrl' => '/old.ogg', 'title' => 'Changed', 'generatedNarrationText' => 'Original.']), 'Stale audio was not blocked');
+check(
+    narration::incomplete(['voiceoverUrl' => '/old.ogg', 'title' => 'Changed', 'generatedNarrationText' => 'Original.']),
+    'Stale audio was not blocked',
+);
 check(!narration::incomplete(['narrationRequested' => true, 'narrationOmitted' => true]), 'Explicit omission was blocked');
 check(narration::incomplete(['narrationRequested' => true]), 'Missing requested audio was not blocked');
 $valid = [
@@ -63,7 +94,17 @@ $invalid = [
     [base64_encode('ID3' . str_repeat("\0", 600)), 'text/html'],
 ];
 foreach ($invalid as [$bytes, $type]) {
-    try { audio_format::decode($bytes, $type); check(false, 'Invalid audio was accepted'); }
-    catch (InvalidArgumentException $e) { /* Expected. */ }
+    try {
+        audio_format::decode($bytes, $type);
+        check(false, 'Invalid audio was accepted');
+        // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
+    } catch (InvalidArgumentException $e) {
+        /* Expected. */
+    }
 }
-echo json_encode(['scripts' => $scripts, 'fields' => narration::FIELDS, 'nested' => narration::NESTED, 'mimeTests' => count($valid) + count($invalid)]);
+echo json_encode([
+    'scripts' => $scripts,
+    'fields' => narration::FIELDS,
+    'nested' => narration::NESTED,
+    'mimeTests' => count($valid) + count($invalid),
+]);

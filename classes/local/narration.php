@@ -8,11 +8,11 @@
 //
 // Moodle is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle. If not, see <http://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * Canonical narration resolution and publication validation.
@@ -21,6 +21,7 @@
  * @copyright  2026 AI Grader
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace mod_productexplainer\local;
 
 /**
@@ -142,7 +143,10 @@ class narration {
             return false;
         }
         $source = $slide['generatedNarrationText'] ?? $slide['narrationBaselineText'] ?? null;
-        return (!empty($slide['narrationRequested']) && (empty($slide['voiceoverUrl']) || !empty($slide['narrationGenerationFailed'])))
+        return (
+            !empty($slide['narrationRequested'])
+            && (empty($slide['voiceoverUrl']) || !empty($slide['narrationGenerationFailed']))
+        )
             || (!empty($slide['voiceoverUrl']) && is_string($source) && $source !== self::resolve($slide));
     }
 }

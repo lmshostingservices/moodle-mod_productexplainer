@@ -26,7 +26,17 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->dirroot . '/course/moodleform_mod.php');
 
+/**
+ * Mod productexplainer mod form class.
+ *
+ * @package    mod_productexplainer
+ * @copyright  2026 AI Grader
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 class mod_productexplainer_mod_form extends moodleform_mod {
+    /**
+     * Definition.
+     */
     public function definition() {
         global $CFG, $PAGE;
         $mform = $this->_form;
@@ -41,7 +51,8 @@ class mod_productexplainer_mod_form extends moodleform_mod {
         $this->standard_intro_elements();
 
         // Credit cost info — always visible so teachers know before configuring.
-        $credithtml  = '<div style="padding:12px 14px;background:#f0fdf4;border:1px solid #22c55e;border-radius:8px;margin:4px 0 8px;">';
+        $credithtml  = '<div style="padding:12px 14px;background:#f0fdf4;border:1px solid ' .
+            '#22c55e;border-radius:8px;margin:4px 0 8px;">';
         $credithtml .= '<strong style="color:#15803d;font-size:0.95em;">AI credit costs for this activity</strong>';
         $credithtml .= '<table style="margin-top:8px;border-collapse:collapse;width:100%;font-size:0.88em;">';
         $credithtml .= '<tr>'
@@ -170,6 +181,7 @@ class mod_productexplainer_mod_form extends moodleform_mod {
             } else if (!empty($themeconfig->settings->primary)) {
                 $defaultaccentcolor = $themeconfig->settings->primary;
             }
+            // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
         } catch (\Exception $e) {
             // Fall through to next method.
         }
@@ -201,6 +213,7 @@ class mod_productexplainer_mod_form extends moodleform_mod {
                         }
                     }
                 }
+                // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
             } catch (\Exception $e) {
                 // Fall through to the next method.
             }
@@ -252,6 +265,11 @@ class mod_productexplainer_mod_form extends moodleform_mod {
         $this->add_action_buttons();
     }
 
+    /**
+     * Add completion rules.
+     *
+     * @return mixed
+     */
     public function add_completion_rules() {
         $mform = $this->_form;
         $suffix = $this->completion_suffix();

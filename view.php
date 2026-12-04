@@ -60,8 +60,8 @@ $PAGE->set_heading(format_string($course->fullname));
 $PAGE->set_context($context);
 
 // Determine if we have generated content (manifest is locked).
-$hasManifest = false;
-$manifestData = null;
+$hasmanifest = false;
+$manifestdata = null;
 if (!empty($pe->manifestjson)) {
     $raw = $pe->manifestjson;
     // Support gz: prefix compression (same as contentcreator).
@@ -70,15 +70,15 @@ if (!empty($pe->manifestjson)) {
     }
     $decoded = json_decode($raw, true);
     if (is_array($decoded) && !empty($decoded['slides'])) {
-        $hasManifest = true;
-        $manifestData = $decoded;
+        $hasmanifest = true;
+        $manifestdata = $decoded;
     }
 }
 
-$canManage = has_capability('mod/productexplainer:manage', $context)
+$canmanage = has_capability('mod/productexplainer:manage', $context)
     || has_capability('moodle/course:manageactivities', $context);
 
-$builderMode = $canManage && (!$hasManifest || $editmode);
+$buildermode = $canmanage && (!$hasmanifest || $editmode);
 
 // Get credentials via local_aiconfig or fallback to plugin settings.
 $aiconfiglib = $CFG->dirroot . '/local/aiconfig/lib.php';
@@ -86,33 +86,33 @@ if (file_exists($aiconfiglib)) {
     require_once($aiconfiglib);
 }
 if (function_exists('local_aiconfig_get_siteid')) {
-    $siteId = local_aiconfig_get_siteid('mod_productexplainer');
+    $siteid = local_aiconfig_get_siteid('mod_productexplainer');
 } else {
-    $siteId = get_config('local_aiconfig', 'siteid') ?: get_config('mod_productexplainer', 'siteid') ?: '';
+    $siteid = get_config('local_aiconfig', 'siteid') ?: get_config('mod_productexplainer', 'siteid') ?: '';
 }
 if (function_exists('local_aiconfig_get_apikey')) {
-    $apiKey = local_aiconfig_get_apikey('mod_productexplainer');
+    $apikey = local_aiconfig_get_apikey('mod_productexplainer');
 } else {
-    $apiKey = get_config('local_aiconfig', 'apikey') ?: get_config('mod_productexplainer', 'apikey') ?: '';
+    $apikey = get_config('local_aiconfig', 'apikey') ?: get_config('mod_productexplainer', 'apikey') ?: '';
 }
 
-$verStr = get_config('mod_productexplainer', 'version');
-$PAGE->requires->css(new moodle_url('/mod/productexplainer/styles.css', ['ver' => $verStr]));
+$verstr = get_config('mod_productexplainer', 'version');
+$PAGE->requires->css(new moodle_url('/mod/productexplainer/styles.css', ['ver' => $verstr]));
 
 // Pass manifest to JS (URL-encoded to avoid escaping issues).
-$manifestForJs = '';
-if ($hasManifest && $manifestData) {
-    $manifestForJs = rawurlencode(json_encode($manifestData));
+$manifestforjs = '';
+if ($hasmanifest && $manifestdata) {
+    $manifestforjs = rawurlencode(json_encode($manifestdata));
 }
 
 $PAGE->requires->js_call_amd('mod_productexplainer/player', 'init', [[
     'cmid'                 => $cm->id,
     'instanceId'           => $cm->instance,
-    'builderMode'          => $builderMode,
-    'hasManifest'          => $hasManifest,
-    'manifest'             => $manifestForJs,
-    'siteId'               => $siteId,
-    'apiKey'               => $apiKey,
+    'builderMode'          => $buildermode,
+    'hasManifest'          => $hasmanifest,
+    'manifest'             => $manifestforjs,
+    'siteId'               => $siteid,
+    'apiKey'               => $apikey,
     'enableVoiceover'      => (bool)(int)$pe->enablevoiceover,
     'voiceLanguage'        => $pe->voicelanguage ?: 'en-AU',
     'voiceStyle'           => $pe->voicestyle ?: 'Zephyr',
@@ -128,11 +128,11 @@ $PAGE->requires->js_call_amd('mod_productexplainer/player', 'init', [[
     'activityName'         => format_string($pe->name),
     'siteName'             => format_string($SITE->fullname),
     'siteLogoUrl'          => (function () use ($OUTPUT, $pe) {
-        // Teacher-configured logo takes priority
+        // Teacher-configured logo takes priority.
         if (!empty($pe->certificatelogourl)) {
             return clean_param($pe->certificatelogourl, PARAM_URL);
         }
-        // Fall back to Moodle theme logo
+        // Fall back to Moodle theme logo.
         try {
             $u = $OUTPUT->get_compact_logo_url(0, 80);
             if ($u) {
@@ -142,11 +142,13 @@ $PAGE->requires->js_call_amd('mod_productexplainer/player', 'init', [[
             if ($u) {
                 return $u->out(false);
             }
+            // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
         } catch (Exception $e) {
+            // Ignore: no logo is available, so return an empty URL.
         }
         return '';
     })(),
-    'canManage'            => $canManage,
+    'canManage'            => $canmanage,
     'sesskey'              => sesskey(),
     'ajaxUrl'              => (new moodle_url('/mod/productexplainer/ajax.php'))->out(false),
     // Bring your own AI: which work runs on the site's own AI, so the editor shows no credit prices for it.
@@ -161,11 +163,11 @@ echo '<div id="pe-loading" class="pe-loading"><div class="pe-spinner"></div><p>L
 echo '</div>';
 
 // Edit button + Reports link + content download for teachers.
-if ($canManage && $hasManifest) {
+if ($canmanage && $hasmanifest) {
     $editurl   = new moodle_url('/mod/productexplainer/view.php', ['id' => $id, 'edit' => 1]);
     $reporturl = new moodle_url('/mod/productexplainer/report.php', ['id' => $id]);
     echo '<div class="pe-edit-bar">';
-    if (!$builderMode) {
+    if (!$buildermode) {
         echo html_writer::link(
             $editurl,
             get_string('editslides', 'productexplainer'),
