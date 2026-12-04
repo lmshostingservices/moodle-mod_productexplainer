@@ -22,8 +22,12 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
-
+/**
+ * Productexplainer supports.
+ *
+ * @param mixed $feature
+ * @return mixed
+ */
 function productexplainer_supports($feature) {
     if (defined('FEATURE_MOD_PURPOSE') && $feature === FEATURE_MOD_PURPOSE) {
         return MOD_PURPOSE_CONTENT;
@@ -46,6 +50,13 @@ function productexplainer_supports($feature) {
     }
 }
 
+/**
+ * Productexplainer add instance.
+ *
+ * @param mixed $productexplainer
+ * @param mixed $mform
+ * @return mixed
+ */
 function productexplainer_add_instance($productexplainer, $mform = null) {
     global $DB;
     $productexplainer->timecreated  = time();
@@ -54,6 +65,13 @@ function productexplainer_add_instance($productexplainer, $mform = null) {
     return $DB->insert_record('productexplainer', $productexplainer);
 }
 
+/**
+ * Productexplainer update instance.
+ *
+ * @param mixed $productexplainer
+ * @param mixed $mform
+ * @return mixed
+ */
 function productexplainer_update_instance($productexplainer, $mform = null) {
     global $DB;
     $productexplainer->timemodified = time();
@@ -61,6 +79,12 @@ function productexplainer_update_instance($productexplainer, $mform = null) {
     return $DB->update_record('productexplainer', $productexplainer);
 }
 
+/**
+ * Productexplainer delete instance.
+ *
+ * @param mixed $id
+ * @return mixed
+ */
 function productexplainer_delete_instance($id) {
     global $DB;
     if (!$pe = $DB->get_record('productexplainer', ['id' => $id])) {
@@ -75,6 +99,18 @@ function productexplainer_delete_instance($id) {
     return true;
 }
 
+/**
+ * Productexplainer pluginfile.
+ *
+ * @param mixed $course
+ * @param mixed $cm
+ * @param mixed $context
+ * @param mixed $filearea
+ * @param mixed $args
+ * @param mixed $forcedownload
+ * @param array $options
+ * @return mixed
+ */
 function productexplainer_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options = []) {
     require_login();
     if ($context->contextlevel != CONTEXT_MODULE) {
@@ -94,6 +130,12 @@ function productexplainer_pluginfile($course, $cm, $context, $filearea, $args, $
     send_stored_file($file, 0, 0, $forcedownload, $options);
 }
 
+/**
+ * Productexplainer get coursemodule info.
+ *
+ * @param mixed $coursemodule
+ * @return mixed
+ */
 function productexplainer_get_coursemodule_info($coursemodule) {
     global $DB;
     $fields = 'id, name, intro, introformat, timemodified, completionquiz, completionquizpercent';
@@ -115,6 +157,15 @@ function productexplainer_get_coursemodule_info($coursemodule) {
     return $result;
 }
 
+/**
+ * Productexplainer get completion state.
+ *
+ * @param mixed $course
+ * @param mixed $cm
+ * @param mixed $userid
+ * @param mixed $type
+ * @return mixed
+ */
 function productexplainer_get_completion_state($course, $cm, $userid, $type) {
     global $DB;
     $pe = $DB->get_record('productexplainer', ['id' => $cm->instance], 'id, completionquiz, completionquizpercent', MUST_EXIST);
@@ -132,6 +183,12 @@ function productexplainer_get_completion_state($course, $cm, $userid, $type) {
     return ((int)$bestscore >= $minpercent);
 }
 
+/**
+ * Productexplainer get completion active rule descriptions.
+ *
+ * @param mixed $cm
+ * @return mixed
+ */
 function productexplainer_get_completion_active_rule_descriptions($cm) {
     $descriptions = [];
     $rules = $cm->customdata['customcompletionrules'] ?? [];

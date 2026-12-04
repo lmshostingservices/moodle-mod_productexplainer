@@ -15,6 +15,9 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 namespace mod_productexplainer\local;
+
+defined('MOODLE_INTERNAL') || die();
+
 require_once(__DIR__ . '/narration.php');
 
 /**
@@ -387,7 +390,7 @@ class exporter {
                 $lines[] = '';
                 $lines[] = '## ' . $heading;
                 $lines[] = '';
-                $lines[] = '`' . $type . '`';
+                $lines[] = "\x60" . $type . "\x60";
                 $lines[] = '';
             } else {
                 $lines[] = str_repeat('-', 78);

@@ -19,27 +19,50 @@
  *
  * @package    mod_productexplainer
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->dirroot . '/mod/productexplainer/backup/moodle2/restore_productexplainer_stepslib.php');
 
+/**
+ * Restore productexplainer activity task class.
+ *
+ * @package    mod_productexplainer
+ * @copyright  2026 AI Grader
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 class restore_productexplainer_activity_task extends restore_activity_task {
+    /**
+     * Define my settings.
+     */
     protected function define_my_settings() {
     }
 
+    /**
+     * Define my steps.
+     */
     protected function define_my_steps() {
         $this->add_step(new restore_productexplainer_activity_structure_step('productexplainer_structure', 'productexplainer.xml'));
     }
 
+    /**
+     * Define decode contents.
+     *
+     * @return mixed
+     */
     public static function define_decode_contents() {
         $contents = [];
         $contents[] = new restore_decode_content('productexplainer', ['intro'], 'productexplainer');
         return $contents;
     }
 
+    /**
+     * Define decode rules.
+     *
+     * @return mixed
+     */
     public static function define_decode_rules() {
         $rules = [];
         $rules[] = new restore_decode_rule('PRODUCTEXPLAINERVIEWBYID', '/mod/productexplainer/view.php?id=$1', 'course_module');
@@ -47,6 +70,11 @@ class restore_productexplainer_activity_task extends restore_activity_task {
         return $rules;
     }
 
+    /**
+     * Define restore log rules.
+     *
+     * @return mixed
+     */
     public static function define_restore_log_rules() {
         $rules = [];
         $rules[] = new restore_log_rule('productexplainer', 'add', 'view.php?id={course_module}', '{productexplainer}');
@@ -55,6 +83,11 @@ class restore_productexplainer_activity_task extends restore_activity_task {
         return $rules;
     }
 
+    /**
+     * Define restore log rules for course.
+     *
+     * @return mixed
+     */
     public static function define_restore_log_rules_for_course() {
         $rules = [];
         $rules[] = new restore_log_rule('productexplainer', 'view all', 'index.php?id={course}', null);

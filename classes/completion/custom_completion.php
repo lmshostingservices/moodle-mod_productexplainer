@@ -40,8 +40,12 @@ class custom_completion extends activity_custom_completion {
 
         $this->validate_rule($rule);
 
-        $pe = $DB->get_record('productexplainer', ['id' => $this->cm->instance],
-            'id, completionquizpercent', MUST_EXIST);
+        $pe = $DB->get_record(
+            'productexplainer',
+            ['id' => $this->cm->instance],
+            'id, completionquizpercent',
+            MUST_EXIST
+        );
         $best = $DB->get_field_sql(
             'SELECT MAX(score) FROM {productexplainer_attempts} WHERE productexplainerid = ? AND userid = ?',
             [$pe->id, $this->userid]

@@ -193,7 +193,10 @@ class byok {
         } else {
             $name = '';
         }
-        return \local_aiconfig\byok\ai::speech(self::COMPONENT, $text,
-            ['language' => $language, 'voice' => $name, 'format' => $format, 'rate' => 1.0]);
+        return \local_aiconfig\byok\ai::speech(
+            self::COMPONENT,
+            $text,
+            ['language' => $language, 'voice' => $name, 'format' => $format, 'rate' => 1.0]
+        );
     }
 }

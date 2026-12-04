@@ -78,6 +78,8 @@ class engine {
     /** @var string */
     const SPELL_GB = 'Use British English spelling (organisation, behaviour, practise, recognise).';
 
+    // phpcs:disable moodle.Files.LineLength -- AI prompt text is kept verbatim.
+    /** Slide type defs. */
     const SLIDE_TYPE_DEFS = [
         '    {
       "type": "product-overview",
@@ -289,6 +291,7 @@ class engine {
     }',
     ];
 
+    /** Product lang name. */
     const PRODUCT_LANG_NAME = [
         'en-AU' => 'English',
         'en-GB' => 'English',
@@ -341,6 +344,7 @@ class engine {
         'he-IL' => 'Hebrew',
     ];
 
+    /** Lang nationality. */
     const LANG_NATIONALITY = [
         'en-AU' => 'Australian',
         'en-GB' => 'British',
@@ -403,6 +407,7 @@ class engine {
         'is-IS' => 'Icelandic',
     ];
 
+    /** Lang name. */
     const LANG_NAME = [
         'en-AU' => 'English',
         'en-GB' => 'English',
@@ -465,6 +470,7 @@ class engine {
         'is-IS' => 'Icelandic',
     ];
 
+    /** Lang nat img. */
     const LANG_NAT_IMG = [
         'en-AU' => 'Australian',
         'en-GB' => 'British',
@@ -688,6 +694,7 @@ Return JSON matching this exact schema:
     }
   ]
 }';
+    // phpcs:enable moodle.Files.LineLength
 
     /** @var string */
     const PRODUCT_DIRECTIVE = "\n⚠️ LANGUAGE REQUIREMENT: ALL text content in this JSON response MUST be written entirely in " .
@@ -746,8 +753,11 @@ Return JSON matching this exact schema:
             '%%spellingRule%%' => $spelling,
         ]);
         try {
-            $raw = (self::$aicall)($system, $user,
-                ['maxtokens' => min(18000, 11000 + ($count - 6) * 1000), 'json' => true, 'temperature' => 0.7]);
+            $raw = (self::$aicall)(
+                $system,
+                $user,
+                ['maxtokens' => min(18000, 11000 + ($count - 6) * 1000), 'json' => true, 'temperature' => 0.7]
+            );
         } catch (\Throwable $e) {
             return [500, ['success' => false,
                 'error' => $e->getMessage() !== '' ? $e->getMessage() : 'AI generation failed. Your credits were not charged.']];
@@ -840,18 +850,22 @@ Return JSON matching this exact schema:
             $content = is_object($slide) ? ($slide->content ?? null) : null;
             foreach ($required as $field) {
                 $value = is_object($content) && property_exists($content, $field) ? $content->$field : null;
-                if (!self::truthy($value) || (is_array($value) && !$value)
-                        || (is_string($value) && self::jtrim($value) === '')) {
+                if (
+                    !self::truthy($value) || (is_array($value) && !$value)
+                        || (is_string($value) && self::jtrim($value) === '')
+                ) {
                     return [500, ['success' => false, 'error' => 'AI returned slides with missing content. Please try again.']];
                 }
             }
         }
         if (!self::complete_quiz(property_exists($manifest, 'quizQuestions') ? $manifest->quizQuestions : null)) {
             try {
-                $raw = (self::$aicall)(self::SOURCE_RULE . ' ' . $spelling . self::QUIZ_REPAIR,
+                $raw = (self::$aicall)(
+                    self::SOURCE_RULE . ' ' . $spelling . self::QUIZ_REPAIR,
                     "Concept: {$name}\n{$contextline}{$learnerline}{$ownsection}\nSlides: " . self::json($slides) .
                     "\nWrite all question values in {$langname}.",
-                    ['maxtokens' => 2400, 'json' => true, 'temperature' => 0.25]);
+                    ['maxtokens' => 2400, 'json' => true, 'temperature' => 0.25]
+                );
                 $repaired = json_decode($raw, false, 512, JSON_THROW_ON_ERROR);
                 $quiz = is_object($repaired) && property_exists($repaired, 'quizQuestions') ? $repaired->quizQuestions : null;
                 if (!self::complete_quiz($quiz)) {
@@ -1152,8 +1166,10 @@ Return JSON matching this exact schema:
             $why = $q->explanation ?? null;
             $options = $q->options ?? null;
             $answer = $q->correctAnswer ?? null;
-            if (!is_string($text) || self::jtrim($text) === '' || !is_string($why) || self::jtrim($why) === ''
-                    || !is_array($options) || count($options) !== 4) {
+            if (
+                !is_string($text) || self::jtrim($text) === '' || !is_string($why) || self::jtrim($why) === ''
+                    || !is_array($options) || count($options) !== 4
+            ) {
                 return false;
             }
             foreach ($options as $option) {
@@ -1161,8 +1177,10 @@ Return JSON matching this exact schema:
                     return false;
                 }
             }
-            if (!(is_int($answer) || (is_float($answer) && is_finite($answer) && floor($answer) == $answer))
-                    || $answer < 0 || $answer > 3) {
+            if (
+                !(is_int($answer) || (is_float($answer) && is_finite($answer) && floor($answer) == $answer))
+                    || $answer < 0 || $answer > 3
+            ) {
                 return false;
             }
             $key = self::lower(self::jtrim($text));

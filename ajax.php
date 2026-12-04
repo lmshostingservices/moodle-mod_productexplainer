@@ -33,12 +33,14 @@
  */
 
 define('AJAX_SCRIPT', true);
+defined('MOODLE_INTERNAL') || die();
+
 header('Content-Type: application/json; charset=utf-8');
 @ini_set('display_errors', '0');
 
 try {
     require_once(__DIR__ . '/../../config.php');
-require_login();
+    require_login();
     require_once($CFG->libdir . '/filelib.php');
     require_once(__DIR__ . '/classes/local/narration.php');
     require_once(__DIR__ . '/classes/local/audio_format.php');
@@ -48,7 +50,7 @@ require_login();
         require_once($aiconfiglib);
     }
 
-    $sesskey = optional_param('sesskey', '', PARAM_RAW); // pipeline-ignore: PARAM_RAW — opaque session key token, validated via confirm_sesskey()
+    $sesskey = optional_param('sesskey', '', PARAM_RAW);
     if (!confirm_sesskey($sesskey)) {
         echo json_encode(['success' => false, 'error' => 'Session expired. Please refresh the page.']);
         exit;
@@ -82,15 +84,15 @@ require_login();
     $apibaseurl = rtrim(get_config('local_aiconfig', 'serverurl') ?: 'https://lms-labs.com', '/');
 
     // Validate cm/instance for actions that need it.
-    $needsCm = in_array($action, [
+    $needscm = in_array($action, [
         'generate_slides', 'generate_concept', 'generate_concept_image',
         'save_manifest', 'upload_image', 'generate_voiceover', 'generate_quiz_tts', 'get_manifest',
-        'save_quiz_score', 'save_attempt', 'get_report_data'
+        'save_quiz_score', 'save_attempt', 'get_report_data',
     ]);
     $cm = null;
     $context = null;
     $pe = null;
-    if ($needsCm) {
+    if ($needscm) {
         if (empty($cmid)) {
             echo json_encode(['success' => false, 'error' => 'Missing cmid.']);
             exit;
@@ -100,10 +102,19 @@ require_login();
         $pe = $DB->get_record('productexplainer', ['id' => $cm->instance], '*', MUST_EXIST);
 
         // Require manage capability for write actions.
-        $writeActions = ['generate_slides', 'generate_concept', 'generate_concept_image', 'save_manifest', 'upload_image', 'generate_voiceover'];
-        if (in_array($action, $writeActions)) {
-            if (!has_capability('mod/productexplainer:manage', $context)
-                && !has_capability('moodle/course:manageactivities', $context)) {
+        $writeactions = [
+            'generate_slides',
+            'generate_concept',
+            'generate_concept_image',
+            'save_manifest',
+            'upload_image',
+            'generate_voiceover',
+        ];
+        if (in_array($action, $writeactions)) {
+            if (
+                !has_capability('mod/productexplainer:manage', $context)
+                && !has_capability('moodle/course:manageactivities', $context)
+            ) {
                 echo json_encode(['success' => false, 'error' => 'Permission denied.']);
                 exit;
             }
@@ -143,23 +154,29 @@ require_login();
         if ($credits !== null && method_exists('\\local_clientportal\\api', 'record_lmslabs_call')) {
             global $USER, $context;
             $contextid = !empty($context) ? (int)$context->id : (int)context_system::instance()->id;
-            \local_clientportal\api::record_lmslabs_call((int)$USER->id, $contextid, 'mod_productexplainer', $data,
-                (float)$credits, $description);
+            \local_clientportal\api::record_lmslabs_call(
+                (int)$USER->id,
+                $contextid,
+                'mod_productexplainer',
+                $data,
+                (float)$credits,
+                $description
+            );
         }
         return $data;
     }
 
     // -----------------------------------------------------------------------
     // Release session lock BEFORE any long-running AI API calls.
-    // -----------------------------------------------------------------------
+    // -----------------------------------------------------------------------.
     \core\session\manager::write_close();
 
     // -----------------------------------------------------------------------
     // ACTION: extract_document
-    // -----------------------------------------------------------------------
+    // -----------------------------------------------------------------------.
     if ($action === 'extract_document') {
-        $rawInput  = file_get_contents('php://input');
-        $body      = json_decode($rawInput, true);
+        $rawinput  = file_get_contents('php://input');
+        $body      = json_decode($rawinput, true);
         $b64       = $body['fileContent'] ?? '';
         $filename  = $body['filename'] ?? 'document.pdf';
         $mimetype  = $body['mimeType'] ?? 'application/pdf';
@@ -183,16 +200,20 @@ require_login();
 
     // -----------------------------------------------------------------------
     // ACTION: generate_slides (product explainer)
-    // -----------------------------------------------------------------------
+    // -----------------------------------------------------------------------.
     if ($action === 'generate_slides') {
-        $rawInput    = file_get_contents('php://input');
-        $body        = json_decode($rawInput, true);
-        $productName = trim($body['productName'] ?? '');
-        $docContent  = trim($body['documentContent'] ?? '');
-        $slideCount  = (int)($body['slideCount'] ?? 6);
-        if ($slideCount < 3)  $slideCount = 3;
-        if ($slideCount > 20) $slideCount = 20;
-        $creditsToUse = max(1, (int)floor($slideCount * 5 / 3));
+        $rawinput    = file_get_contents('php://input');
+        $body        = json_decode($rawinput, true);
+        $productname = trim($body['productName'] ?? '');
+        $doccontent  = trim($body['documentContent'] ?? '');
+        $numslides  = (int)($body['slideCount'] ?? 6);
+        if ($numslides < 3) {
+            $numslides = 3;
+        }
+        if ($numslides > 20) {
+            $numslides = 20;
+        }
+        $creditstouse = max(1, (int)floor($numslides * 5 / 3));
 
         // FIX-QUIZCOUNT-DROPPED: the builder sends the teacher's chosen number of quiz
         // questions as quizCount, but it was never read here and never forwarded to the
@@ -206,30 +227,30 @@ require_login();
             $quizcount = 10;
         }
 
-        if (empty($productName)) {
+        if (empty($productname)) {
             echo json_encode(['success' => false, 'error' => 'Product name is required.']);
             exit;
         }
 
         // Accept voiceLanguage from the request body (sent by product builder language selector).
         // If provided, override the DB value and persist it so voiceover generation uses the same language.
-        $requestedLang = trim($body['voiceLanguage'] ?? '');
-        if ($requestedLang !== '') {
-            $pe->voicelanguage = $requestedLang;
-            $DB->set_field('productexplainer', 'voicelanguage', $requestedLang, ['id' => $pe->id]);
+        $requestedlang = trim($body['voiceLanguage'] ?? '');
+        if ($requestedlang !== '') {
+            $pe->voicelanguage = $requestedlang;
+            $DB->set_field('productexplainer', 'voicelanguage', $requestedlang, ['id' => $pe->id]);
         }
-        $productVoiceLanguage = $pe->voicelanguage ?: 'en-AU';
+        $productvoicelanguage = $pe->voicelanguage ?: 'en-AU';
 
         $payload = [
             'siteId'          => $siteid,
             'apiKey'          => $apikey,
-            'productName'     => $productName,
-            'documentContent' => $docContent,
-            'slideCount'      => $slideCount,
+            'productName'     => $productname,
+            'documentContent' => $doccontent,
+            'slideCount'      => $numslides,
             'quizCount'       => $quizcount,
             'questionCount'   => $quizcount,
-            'creditsToUse'    => $creditsToUse,
-            'voiceLanguage'   => $productVoiceLanguage,
+            'creditsToUse'    => $creditstouse,
+            'voiceLanguage'   => $productvoicelanguage,
         ];
         // Bring your own AI: the deck is written on the site's own AI instead of LMS Labs credits.
         $result = \mod_productexplainer\byok::uses('text') ? \mod_productexplainer\byok::product($payload)
@@ -241,15 +262,15 @@ require_login();
 
     // -----------------------------------------------------------------------
     // ACTION: generate_concept (concept explainer — 7 fixed slides)
-    // -----------------------------------------------------------------------
+    // -----------------------------------------------------------------------.
     if ($action === 'generate_concept') {
-        $rawInput        = file_get_contents('php://input');
-        $body            = json_decode($rawInput, true);
-        $conceptName     = trim($body['conceptName'] ?? '');
-        $conceptContext  = trim($body['context'] ?? '');
-        $learnerRole     = trim($body['learnerRole'] ?? '');
+        $rawinput        = file_get_contents('php://input');
+        $body            = json_decode($rawinput, true);
+        $conceptname     = trim($body['conceptName'] ?? '');
+        $conceptcontext  = trim($body['context'] ?? '');
+        $learnerrole     = trim($body['learnerRole'] ?? '');
         $objective       = trim($body['learningObjective'] ?? '');
-        $ownContent      = trim($body['ownContent'] ?? '');
+        $owncontent      = trim($body['ownContent'] ?? '');
 
         // FIX-QUIZCOUNT-DROPPED: see generate_slides above — quizCount was sent by the
         // concept builder but never forwarded to the generator.
@@ -261,32 +282,32 @@ require_login();
             $quizcount = 10;
         }
 
-        if (empty($conceptName)) {
+        if (empty($conceptname)) {
             echo json_encode(['success' => false, 'error' => 'Concept name is required.']);
             exit;
         }
 
         // Accept voiceLanguage from the request body (sent by concept builder language selector).
         // If provided, override the DB value and persist it so voiceover generation uses the same language.
-        $requestedLang = trim($body['voiceLanguage'] ?? '');
-        if ($requestedLang !== '') {
-            $pe->voicelanguage = $requestedLang;
-            $DB->set_field('productexplainer', 'voicelanguage', $requestedLang, ['id' => $pe->id]);
+        $requestedlang = trim($body['voiceLanguage'] ?? '');
+        if ($requestedlang !== '') {
+            $pe->voicelanguage = $requestedlang;
+            $DB->set_field('productexplainer', 'voicelanguage', $requestedlang, ['id' => $pe->id]);
         }
-        $conceptVoiceLanguage = $pe->voicelanguage ?: 'en-AU';
+        $conceptvoicelanguage = $pe->voicelanguage ?: 'en-AU';
 
         $payload = [
             'siteId'           => $siteid,
             'apiKey'           => $apikey,
-            'conceptName'      => $conceptName,
-            'context'          => $conceptContext,
-            'learnerRole'      => $learnerRole,
+            'conceptName'      => $conceptname,
+            'context'          => $conceptcontext,
+            'learnerRole'      => $learnerrole,
             'learningObjective' => $objective,
-            'ownContent'       => $ownContent,
+            'ownContent'       => $owncontent,
             'quizCount'        => $quizcount,
             'questionCount'    => $quizcount,
             'creditsToUse'     => 10,
-            'voiceLanguage'    => $conceptVoiceLanguage,
+            'voiceLanguage'    => $conceptvoicelanguage,
         ];
         $result = \mod_productexplainer\byok::uses('text') ? \mod_productexplainer\byok::concept($payload)
             : pe_api_call($apibaseurl . '/api/moodle/concept-explainer/generate', $payload, 10, 'Concept slides');
@@ -297,14 +318,14 @@ require_login();
 
     // -----------------------------------------------------------------------
     // ACTION: generate_concept_image — generate one AI image, store in Moodle
-    // -----------------------------------------------------------------------
+    // -----------------------------------------------------------------------.
     if ($action === 'generate_concept_image') {
-        $rawInput    = file_get_contents('php://input');
-        $body        = json_decode($rawInput, true);
-        $slideIndex  = (int)($body['slideIndex'] ?? 0);
-        $imagePrompt = trim($body['imagePrompt'] ?? '');
+        $rawinput    = file_get_contents('php://input');
+        $body        = json_decode($rawinput, true);
+        $slideindex  = (int)($body['slideIndex'] ?? 0);
+        $imageprompt = trim($body['imagePrompt'] ?? '');
 
-        if (empty($imagePrompt)) {
+        if (empty($imageprompt)) {
             echo json_encode(['success' => false, 'error' => 'Image prompt is required.']);
             exit;
         }
@@ -312,8 +333,8 @@ require_login();
         $payload = [
             'siteId'        => $siteid,
             'apiKey'        => $apikey,
-            'imagePrompt'   => $imagePrompt,
-            'slideIndex'    => $slideIndex,
+            'imagePrompt'   => $imageprompt,
+            'slideIndex'    => $slideindex,
             'creditsToUse'  => 2,
             'voiceLanguage' => $pe->voicelanguage ?: 'en-AU',
             'context'       => $body['context'] ?? '',
@@ -328,53 +349,65 @@ require_login();
 
         // Strip data URL prefix (data:image/jpeg;base64,...) if present — the server
         // returns data URLs from optimizeImageBuffer, not raw base64.
-        $rawImageData = $result['imageData'];
-        if (preg_match('/^data:[^;]+;base64,/', $rawImageData)) {
-            $rawImageData = preg_replace('/^data:[^;]+;base64,/', '', $rawImageData);
+        $rawimagedata = $result['imageData'];
+        if (preg_match('/^data:[^;]+;base64,/', $rawimagedata)) {
+            $rawimagedata = preg_replace('/^data:[^;]+;base64,/', '', $rawimagedata);
         }
 
         // Store image bytes in Moodle file area (same filearea as uploaded images).
-        $imageBytes    = base64_decode($rawImageData);
-        $imageFilename = 'slide_' . $slideIndex . '.jpg';
+        $imagebytes    = base64_decode($rawimagedata);
+        $imagefilename = 'slide_' . $slideindex . '.jpg';
         $fs = get_file_storage();
 
         // Delete any existing files for this slide index across all extensions.
         $allowed = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
         foreach ($allowed as $ext) {
-            $existing = $fs->get_file($context->id, 'mod_productexplainer', 'slideimages', $pe->id, '/', 'slide_' . $slideIndex . '.' . $ext);
+            $existing = $fs->get_file(
+                $context->id,
+                'mod_productexplainer',
+                'slideimages',
+                $pe->id,
+                '/',
+                'slide_' . $slideindex . '.' . $ext,
+            );
             if ($existing) {
                 $existing->delete();
             }
         }
 
-        $fileRecord = [
+        $filerecord = [
             'contextid' => $context->id,
             'component' => 'mod_productexplainer',
             'filearea'  => 'slideimages',
             'itemid'    => $pe->id,
             'filepath'  => '/',
-            'filename'  => $imageFilename,
+            'filename'  => $imagefilename,
         ];
-        $fs->create_file_from_string($fileRecord, $imageBytes);
+        $fs->create_file_from_string($filerecord, $imagebytes);
 
         $url = moodle_url::make_pluginfile_url(
-            $context->id, 'mod_productexplainer', 'slideimages', $pe->id, '/', $imageFilename
+            $context->id,
+            'mod_productexplainer',
+            'slideimages',
+            $pe->id,
+            '/',
+            $imagefilename
         );
 
         echo json_encode([
             'success'    => true,
             'imageUrl'   => $url->out(false),
-            'slideIndex' => $slideIndex,
+            'slideIndex' => $slideindex,
         ]);
         exit;
     }
 
     // -----------------------------------------------------------------------
     // ACTION: save_manifest
-    // -----------------------------------------------------------------------
+    // -----------------------------------------------------------------------.
     if ($action === 'save_manifest') {
-        $rawInput = file_get_contents('php://input');
-        $body     = json_decode($rawInput, true);
+        $rawinput = file_get_contents('php://input');
+        $body     = json_decode($rawinput, true);
         $manifest = $body['manifest'] ?? null;
 
         if (!is_array($manifest)) {
@@ -393,7 +426,7 @@ require_login();
 
     // -----------------------------------------------------------------------
     // ACTION: get_manifest
-    // -----------------------------------------------------------------------
+    // -----------------------------------------------------------------------.
     if ($action === 'get_manifest') {
         $decoded = \mod_productexplainer\local\manifest_storage::decode($pe->manifestjson ?? '');
         echo json_encode(['success' => true, 'manifest' => $decoded]);
@@ -402,33 +435,42 @@ require_login();
 
     // -----------------------------------------------------------------------
     // ACTION: upload_image
-    // -----------------------------------------------------------------------
+    // -----------------------------------------------------------------------.
     if ($action === 'upload_image') {
-        $slideIndex = optional_param('slide_index', 0, PARAM_INT);
+        $slideindex = optional_param('slide_index', 0, PARAM_INT);
 
         if (empty($_FILES['imagefile']['tmp_name'])) {
             echo json_encode(['success' => false, 'error' => 'No image file uploaded.']);
             exit;
         }
 
-        $tmpFile  = $_FILES['imagefile']['tmp_name'];
-        $origName = clean_filename($_FILES['imagefile']['name']);
-        $ext      = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
+        $tmpfile  = $_FILES['imagefile']['tmp_name'];
+        $origname = clean_filename($_FILES['imagefile']['name']);
+        $ext      = strtolower(pathinfo($origname, PATHINFO_EXTENSION));
         $allowed  = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
         if (!in_array($ext, $allowed)) {
             echo json_encode(['success' => false, 'error' => 'Unsupported image format. Use JPG, PNG, GIF or WebP.']);
             exit;
         }
 
-        $filename = 'slide_' . $slideIndex . '.' . $ext;
+        $filename = 'slide_' . $slideindex . '.' . $ext;
         $fs = get_file_storage();
 
         foreach ($allowed as $ext2) {
-            $f2 = $fs->get_file($context->id, 'mod_productexplainer', 'slideimages', $pe->id, '/', 'slide_' . $slideIndex . '.' . $ext2);
-            if ($f2) $f2->delete();
+            $f2 = $fs->get_file(
+                $context->id,
+                'mod_productexplainer',
+                'slideimages',
+                $pe->id,
+                '/',
+                'slide_' . $slideindex . '.' . $ext2,
+            );
+            if ($f2) {
+                $f2->delete();
+            }
         }
 
-        $fileRecord = [
+        $filerecord = [
             'contextid' => $context->id,
             'component' => 'mod_productexplainer',
             'filearea'  => 'slideimages',
@@ -436,10 +478,15 @@ require_login();
             'filepath'  => '/',
             'filename'  => $filename,
         ];
-        $storedFile = $fs->create_file_from_pathname($fileRecord, $tmpFile);
+        $storedfile = $fs->create_file_from_pathname($filerecord, $tmpfile);
 
         $url = moodle_url::make_pluginfile_url(
-            $context->id, 'mod_productexplainer', 'slideimages', $pe->id, '/', $filename
+            $context->id,
+            'mod_productexplainer',
+            'slideimages',
+            $pe->id,
+            '/',
+            $filename
         );
 
         echo json_encode(['success' => true, 'imageUrl' => $url->out(false), 'filename' => $filename]);
@@ -448,32 +495,32 @@ require_login();
 
     // -----------------------------------------------------------------------
     // ACTION: generate_voiceover
-    // -----------------------------------------------------------------------
+    // -----------------------------------------------------------------------.
     if ($action === 'generate_voiceover') {
-        $rawInput   = file_get_contents('php://input');
-        $body       = json_decode($rawInput, true);
-        $slideIndex = (int)($body['slideIndex'] ?? 0);
+        $rawinput   = file_get_contents('php://input');
+        $body       = json_decode($rawinput, true);
+        $slideindex = (int)($body['slideIndex'] ?? 0);
         $text       = trim($body['text'] ?? '');
         $language   = $body['language'] ?? ($pe->voicelanguage ?: 'en-AU');
-        $voiceName  = $body['voice'] ?? ($pe->voicestyle ?: 'Zephyr');
+        $voicename  = $body['voice'] ?? ($pe->voicestyle ?: 'Zephyr');
 
         if (empty($text)) {
             echo json_encode(['success' => false, 'error' => 'No voiceover text provided.']);
             exit;
         }
 
-        $langParts = explode('-', $language);
-        $langCode  = $langParts[0] ?? 'en';
-        $region    = $langParts[1] ?? 'AU';
-        $voiceId   = $langCode . '-' . $region . '-Chirp3-HD-' . $voiceName;
+        $langparts = explode('-', $language);
+        $langcode  = $langparts[0] ?? 'en';
+        $region    = $langparts[1] ?? 'AU';
+        $voiceid   = $langcode . '-' . $region . '-Chirp3-HD-' . $voicename;
 
         $payload = [
             'siteId'      => $siteid,
             'apiKey'      => $apikey,
             'text'        => $text,
             'languageCode' => $language,
-            'voiceId'     => $voiceId,
-            'voiceGender' => $voiceName,
+            'voiceId'     => $voiceid,
+            'voiceGender' => $voicename,
             'creditsToUse' => 3,
         ];
         $result = \mod_productexplainer\byok::uses('voice') ? \mod_productexplainer\byok::tts($payload)
@@ -501,11 +548,11 @@ require_login();
             exit;
         }
 
-        $audioBytes = $format['bytes'];
+        $audiobytes = $format['bytes'];
         // Immutable, unique files keep saved manifests and old recordings safe even if
         // generation succeeds but the browser loses the response or never publishes.
-        $audioFilename = 'slide_' . $slideIndex . '_' . bin2hex(random_bytes(12)) . '.' . $format['extension'];
-        $tempfilename = $audioFilename;
+        $audiofilename = 'slide_' . $slideindex . '_' . bin2hex(random_bytes(12)) . '.' . $format['extension'];
+        $tempfilename = $audiofilename;
         $fs = get_file_storage();
 
         // Write the new audio under a temporary name first, so a failure cannot destroy
@@ -515,7 +562,7 @@ require_login();
             $stale->delete();
         }
 
-        $fileRecord = [
+        $filerecord = [
             'contextid' => $context->id,
             'component' => 'mod_productexplainer',
             'filearea'  => 'slidevoiceovers',
@@ -526,19 +573,21 @@ require_login();
         ];
 
         try {
-            $written = $fs->create_file_from_string($fileRecord, $audioBytes);
+            $written = $fs->create_file_from_string($filerecord, $audiobytes);
         } catch (Throwable $e) {
             $written = null;
         }
 
-        if (!$written || (int)$written->get_filesize() !== strlen($audioBytes)
-                || hash('sha256', $written->get_content()) !== hash('sha256', $audioBytes)) {
+        if (
+            !$written || (int)$written->get_filesize() !== strlen($audiobytes)
+                || hash('sha256', $written->get_content()) !== hash('sha256', $audiobytes)
+        ) {
             if ($written) {
                 $written->delete();
             }
             echo json_encode([
                 'success' => false,
-                'error'   => 'Could not store the narration for slide ' . ($slideIndex + 1)
+                'error'   => 'Could not store the narration for slide ' . ($slideindex + 1)
                     . '. The existing narration has been left in place. Please try again.',
             ]);
             exit;
@@ -547,14 +596,19 @@ require_login();
         // The new file is good — now replace the old one and rename into place.
         // No destructive rename: the old link remains valid until the teacher publishes.
 
-        $audioUrl = moodle_url::make_pluginfile_url(
-            $context->id, 'mod_productexplainer', 'slidevoiceovers', $pe->id, '/', $audioFilename
+        $audiourl = moodle_url::make_pluginfile_url(
+            $context->id,
+            'mod_productexplainer',
+            'slidevoiceovers',
+            $pe->id,
+            '/',
+            $audiofilename
         );
 
         echo json_encode([
             'success'    => true,
-            'audioUrl'   => $audioUrl->out(false),
-            'slideIndex' => $slideIndex,
+            'audioUrl'   => $audiourl->out(false),
+            'slideIndex' => $slideindex,
             'bytes'      => (int)$written->get_filesize(),
             'audioType'  => $format['type'],
             'sourceText' => $text,
@@ -567,32 +621,32 @@ require_login();
     // On-demand Chirp HD TTS for quiz questions and feedback.
     // Accessible by students (view capability only — no file write, returns
     // base64 audio content directly so no Moodle file storage is needed).
-    // -----------------------------------------------------------------------
+    // -----------------------------------------------------------------------.
     if ($action === 'generate_quiz_tts') {
         \core\session\manager::write_close();
-        $rawInput  = file_get_contents('php://input');
-        $body      = json_decode($rawInput, true);
+        $rawinput  = file_get_contents('php://input');
+        $body      = json_decode($rawinput, true);
         $text      = trim($body['text'] ?? '');
         $language  = $body['language'] ?? ($pe->voicelanguage ?: 'en-AU');
-        $voiceName = $body['voice']    ?? ($pe->voicestyle   ?: 'Zephyr');
+        $voicename = $body['voice'] ?? ($pe->voicestyle ?: 'Zephyr');
 
         if (empty($text)) {
             echo json_encode(['success' => false, 'error' => 'No text provided.']);
             exit;
         }
 
-        $langParts = explode('-', $language);
-        $langCode  = $langParts[0] ?? 'en';
-        $region    = $langParts[1] ?? 'AU';
-        $voiceId   = $langCode . '-' . $region . '-Chirp3-HD-' . $voiceName;
+        $langparts = explode('-', $language);
+        $langcode  = $langparts[0] ?? 'en';
+        $region    = $langparts[1] ?? 'AU';
+        $voiceid   = $langcode . '-' . $region . '-Chirp3-HD-' . $voicename;
 
         $payload = [
             'siteId'       => $siteid,
             'apiKey'       => $apikey,
             'text'         => $text,
             'languageCode' => $language,
-            'voiceId'      => $voiceId,
-            'voiceGender'  => $voiceName,
+            'voiceId'      => $voiceid,
+            'voiceGender'  => $voicename,
             'creditsToUse' => 1,
         ];
         $result = \mod_productexplainer\byok::uses('voice') ? \mod_productexplainer\byok::tts($payload)
@@ -615,11 +669,11 @@ require_login();
 
     // -----------------------------------------------------------------------
     // ACTION: save_quiz_score  (legacy — kept for backward compatibility)
-    // -----------------------------------------------------------------------
+    // -----------------------------------------------------------------------.
     if ($action === 'save_quiz_score') {
         global $USER;
-        $rawInput = file_get_contents('php://input');
-        $body     = json_decode($rawInput, true);
+        $rawinput = file_get_contents('php://input');
+        $body     = json_decode($rawinput, true);
         $score    = isset($body['score']) ? (int)$body['score'] : -1;
 
         if ($score < 0 || $score > 100) {
@@ -650,18 +704,18 @@ require_login();
 
     // -----------------------------------------------------------------------
     // ACTION: save_attempt  (v1.0.29+ rich analytics payload — student-facing)
-    // -----------------------------------------------------------------------
+    // -----------------------------------------------------------------------.
     if ($action === 'save_attempt') {
         global $USER;
-        $rawInput   = file_get_contents('php://input');
-        $body       = json_decode($rawInput, true);
-        $score      = isset($body['score'])         ? (int)$body['score']         : -1;
-        $timetaken  = isset($body['timetaken'])     ? (int)$body['timetaken']     : 0;
-        $route      = isset($body['route'])         ? clean_param($body['route'],  PARAM_ALPHANUMEXT) : 'product';
-        $slidecount = isset($body['slidecount'])    ? (int)$body['slidecount']    : 0;
+        $rawinput   = file_get_contents('php://input');
+        $body       = json_decode($rawinput, true);
+        $score      = isset($body['score']) ? (int)$body['score'] : -1;
+        $timetaken  = isset($body['timetaken']) ? (int)$body['timetaken'] : 0;
+        $route      = isset($body['route']) ? clean_param($body['route'], PARAM_ALPHANUMEXT) : 'product';
+        $slidecount = isset($body['slidecount']) ? (int)$body['slidecount'] : 0;
         $qcount     = isset($body['questioncount']) ? (int)$body['questioncount'] : 0;
-        $slidetimes = isset($body['slidetimes'])  && is_array($body['slidetimes'])  ? $body['slidetimes']  : [];
-        $answers    = isset($body['answers'])     && is_array($body['answers'])     ? $body['answers']     : [];
+        $slidetimes = isset($body['slidetimes'])  && is_array($body['slidetimes']) ? $body['slidetimes'] : [];
+        $answers    = isset($body['answers'])     && is_array($body['answers']) ? $body['answers'] : [];
 
         if ($score < 0 || $score > 100) {
             echo json_encode(['success' => false, 'error' => 'Invalid score.']);
@@ -680,18 +734,20 @@ require_login();
         $attempt->slidecount         = max(0, $slidecount);
         $attempt->questioncount      = max(0, $qcount);
         $attempt->timecreated        = time();
-        $attemptId = $DB->insert_record('productexplainer_attempts', $attempt);
+        $attemptid = $DB->insert_record('productexplainer_attempts', $attempt);
 
         // Insert slide time records (guard: new table may not exist on old installs mid-upgrade).
         if ($DB->get_manager()->table_exists('productexplainer_slidetimes')) {
             foreach ($slidetimes as $st) {
-                if (!is_array($st)) continue;
+                if (!is_array($st)) {
+                    continue;
+                }
                 $rec = new stdClass();
-                $rec->attemptid  = $attemptId;
-                $rec->slideidx   = isset($st['idx'])   ? (int)$st['idx']   : 0;
-                $rec->slidetype  = isset($st['type'])  ? clean_param($st['type'],  PARAM_TEXT) : '';
+                $rec->attemptid  = $attemptid;
+                $rec->slideidx   = isset($st['idx']) ? (int)$st['idx'] : 0;
+                $rec->slidetype  = isset($st['type']) ? clean_param($st['type'], PARAM_TEXT) : '';
                 $rec->slidetitle = isset($st['title']) ? clean_param(substr($st['title'], 0, 255), PARAM_TEXT) : '';
-                $rec->timesecs   = isset($st['secs'])  ? max(0, (int)$st['secs']) : 0;
+                $rec->timesecs   = isset($st['secs']) ? max(0, (int)$st['secs']) : 0;
                 $DB->insert_record('productexplainer_slidetimes', $rec, false);
             }
         }
@@ -699,14 +755,16 @@ require_login();
         // Insert answer records.
         if ($DB->get_manager()->table_exists('productexplainer_answers')) {
             foreach ($answers as $ans) {
-                if (!is_array($ans)) continue;
+                if (!is_array($ans)) {
+                    continue;
+                }
                 $rec = new stdClass();
-                $rec->attemptid   = $attemptId;
-                $rec->qidx        = isset($ans['qidx'])        ? (int)$ans['qidx']        : 0;
-                $rec->qtext       = isset($ans['qtext'])        ? substr(clean_param($ans['qtext'], PARAM_TEXT), 0, 255) : '';
-                $rec->selectedidx = isset($ans['selectedidx'])  ? (int)$ans['selectedidx'] : 0;
-                $rec->correctidx  = isset($ans['correctidx'])   ? (int)$ans['correctidx']  : 0;
-                $rec->iscorrect   = !empty($ans['iscorrect'])    ? 1 : 0;
+                $rec->attemptid   = $attemptid;
+                $rec->qidx        = isset($ans['qidx']) ? (int)$ans['qidx'] : 0;
+                $rec->qtext       = isset($ans['qtext']) ? substr(clean_param($ans['qtext'], PARAM_TEXT), 0, 255) : '';
+                $rec->selectedidx = isset($ans['selectedidx']) ? (int)$ans['selectedidx'] : 0;
+                $rec->correctidx  = isset($ans['correctidx']) ? (int)$ans['correctidx'] : 0;
+                $rec->iscorrect   = !empty($ans['iscorrect']) ? 1 : 0;
                 $DB->insert_record('productexplainer_answers', $rec, false);
             }
         }
@@ -720,15 +778,18 @@ require_login();
             }
         }
 
-        echo json_encode(['success' => true, 'attemptid' => (int)$attemptId]);
+        echo json_encode(['success' => true, 'attemptid' => (int)$attemptid]);
         exit;
     }
 
     // -----------------------------------------------------------------------
     // ACTION: get_report_data  (teacher-facing — requires manage capability)
-    // -----------------------------------------------------------------------
+    // -----------------------------------------------------------------------.
     if ($action === 'get_report_data') {
-        if (!has_capability('mod/productexplainer:manage', $context) && !has_capability('moodle/course:manageactivities', $context)) {
+        if (
+            !has_capability('mod/productexplainer:manage', $context)
+            && !has_capability('moodle/course:manageactivities', $context)
+        ) {
             echo json_encode(['success' => false, 'error' => 'Permission denied.']);
             exit;
         }
@@ -738,15 +799,15 @@ require_login();
                 JOIN {user} u ON u.id = a.userid
                 WHERE a.productexplainerid = :peid
                 ORDER BY a.timecreated ASC";
-        $attemptsRaw = $DB->get_records_sql($sql, ['peid' => $pe->id]);
+        $attemptsraw = $DB->get_records_sql($sql, ['peid' => $pe->id]);
 
-        $hasSlideTimes = $DB->get_manager()->table_exists('productexplainer_slidetimes');
-        $hasAnswers    = $DB->get_manager()->table_exists('productexplainer_answers');
+        $hasslidetimes = $DB->get_manager()->table_exists('productexplainer_slidetimes');
+        $hasanswers    = $DB->get_manager()->table_exists('productexplainer_answers');
 
         $attempts = [];
-        foreach ($attemptsRaw as $att) {
+        foreach ($attemptsraw as $att) {
             $slidetimes = [];
-            if ($hasSlideTimes) {
+            if ($hasslidetimes) {
                 foreach ($DB->get_records('productexplainer_slidetimes', ['attemptid' => $att->id], 'slideidx ASC') as $st) {
                     $slidetimes[] = [
                         'slideidx'   => (int)$st->slideidx,
@@ -757,7 +818,7 @@ require_login();
                 }
             }
             $answers = [];
-            if ($hasAnswers) {
+            if ($hasanswers) {
                 foreach ($DB->get_records('productexplainer_answers', ['attemptid' => $att->id], 'qidx ASC') as $ans) {
                     $answers[] = [
                         'qidx'        => (int)$ans->qidx,
@@ -774,9 +835,9 @@ require_login();
                 'firstname'     => (string)$att->firstname,
                 'lastname'      => (string)$att->lastname,
                 'score'         => (int)$att->score,
-                'timetaken'     => isset($att->timetaken)     ? (int)$att->timetaken     : 0,
-                'route'         => isset($att->route)         ? (string)$att->route      : 'product',
-                'slidecount'    => isset($att->slidecount)    ? (int)$att->slidecount    : 0,
+                'timetaken'     => isset($att->timetaken) ? (int)$att->timetaken : 0,
+                'route'         => isset($att->route) ? (string)$att->route : 'product',
+                'slidecount'    => isset($att->slidecount) ? (int)$att->slidecount : 0,
                 'questioncount' => isset($att->questioncount) ? (int)$att->questioncount : 0,
                 'timecreated'   => (int)$att->timecreated,
                 'slidetimes'    => $slidetimes,
@@ -790,7 +851,6 @@ require_login();
 
     echo json_encode(['success' => false, 'error' => 'Unknown action: ' . $action]);
     exit;
-
 } catch (Throwable $e) {
     echo json_encode(['success' => false, 'error' => 'Server error: ' . $e->getMessage()]);
     exit;

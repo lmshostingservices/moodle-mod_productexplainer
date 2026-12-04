@@ -22,9 +22,13 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
 
-
+/**
+ * Xmldb productexplainer upgrade.
+ *
+ * @param mixed $oldversion
+ * @return mixed
+ */
 function xmldb_productexplainer_upgrade($oldversion) {
     if ($oldversion < 2026072300) {
         upgrade_mod_savepoint(true, 2026072300, 'productexplainer');

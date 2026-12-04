@@ -219,8 +219,10 @@ final class byok_test extends \advanced_testcase {
         $this->assertCount(1, $sent);
         $this->assertStringContainsString('Generate a 8-slide product training manifest', $sent[0]['body']['system']);
         $this->assertStringContainsString('Use American English spelling', $sent[0]['body']['system']);
-        $this->assertStringContainsString("Product name: Torque wrench\n\nProduct document content:\nClicks at the set torque.",
-            $sent[0]['body']['messages'][0]['content'][0]['text']);
+        $this->assertStringContainsString(
+            "Product name: Torque wrench\n\nProduct document content:\nClicks at the set torque.",
+            $sent[0]['body']['messages'][0]['content'][0]['text']
+        );
         $this->assertSame(13000, $sent[0]['body']['max_tokens']);
     }
 
@@ -250,17 +252,21 @@ final class byok_test extends \advanced_testcase {
         $this->assertTrue($result['success']);
         $slides = $result['manifest']->slides;
         $this->assertCount(7, $slides);
-        $this->assertStringStartsWith('Portrait of cx-introduction scene Use only fictional, unbranded surroundings.',
-            $slides[0]->imagePrompt);
+        $this->assertStringStartsWith(
+            'Portrait of cx-introduction scene Use only fictional, unbranded surroundings.',
+            $slides[0]->imagePrompt
+        );
         $this->assertStringStartsWith('Portrait photograph illustrating Summary: {"reflectionQuestion"', $slides[6]->imagePrompt);
         $this->assertSame('concept', $result['manifest']->mode);
         $sent = $this->text_requests();
         $this->assertCount(1, $sent);
         $this->assertStringContainsString('LANGUAGE REQUIREMENT: ALL text content in this JSON response MUST be written ' .
             'entirely in Thai', $sent[0]['body']['system']);
-        $this->assertStringContainsString("Concept: Pre-start checks\nWorkplace context: warehouse\nTarget learner: forklift " .
+        $this->assertStringContainsString(
+            "Concept: Pre-start checks\nWorkplace context: warehouse\nTarget learner: forklift " .
             "operator\nNationality/cultural context: Thai\nOutput language: Thai\nLearning objective: Check daily",
-            $sent[0]['body']['messages'][0]['content'][0]['text']);
+            $sent[0]['body']['messages'][0]['content'][0]['text']
+        );
     }
 
     /**
@@ -273,8 +279,10 @@ final class byok_test extends \advanced_testcase {
         $this->assertCount(5, $result['manifest']->quizQuestions);
         $sent = $this->text_requests();
         $this->assertCount(2, $sent);
-        $this->assertStringContainsString('Return JSON {"quizQuestions":[...]} with exactly five distinct questions.',
-            $sent[1]['body']['system']);
+        $this->assertStringContainsString(
+            'Return JSON {"quizQuestions":[...]} with exactly five distinct questions.',
+            $sent[1]['body']['system']
+        );
         $this->assertSame(2400, $sent[1]['body']['max_tokens']);
 
         $this->requests = [];
@@ -355,8 +363,10 @@ final class byok_test extends \advanced_testcase {
         $this->assertCount(4, $this->requests);
         $this->assertFalse($result['success']);
         $this->assertSame('quota', $result['errorType']);
-        $this->assertSame('Voice generation temporarily unavailable due to rate limits. Please try again in a minute.',
-            $result['error']);
+        $this->assertSame(
+            'Voice generation temporarily unavailable due to rate limits. Please try again in a minute.',
+            $result['error']
+        );
     }
 
     /**
@@ -376,14 +386,21 @@ final class byok_test extends \advanced_testcase {
         ]);
         $this->assertSame((string) $this->activity->id, $id);
         $manifest = local\manifest_storage::decode(
-            $DB->get_field('productexplainer', 'manifestjson', ['id' => $this->activity->id]));
+            $DB->get_field('productexplainer', 'manifestjson', ['id' => $this->activity->id])
+        );
         $this->assertSame('concept', $manifest['mode']);
         $withpictures = array_filter($manifest['slides'], function ($slide) {
             return !empty($slide['imageUrl']);
         });
         $this->assertCount(7, $withpictures);
-        $files = get_file_storage()->get_area_files(\context_module::instance($this->cm->id)->id, 'mod_productexplainer',
-            'slideimages', $this->activity->id, 'filename', false);
+        $files = get_file_storage()->get_area_files(
+            \context_module::instance($this->cm->id)->id,
+            'mod_productexplainer',
+            'slideimages',
+            $this->activity->id,
+            'filename',
+            false
+        );
         $this->assertCount(7, $files);
     }
 
