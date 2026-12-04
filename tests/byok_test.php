@@ -193,6 +193,10 @@ final class byok_test extends \advanced_testcase {
 
     /**
      * Each kind of work follows its own Central Config setting.
+     *
+     * @covers \mod_productexplainer\byok
+     * @covers \mod_productexplainer\local\byok\engine
+     * @covers \mod_productexplainer\aicoursebuilder\generator
      */
     public function test_state_follows_central_config(): void {
         $this->assertSame(['text' => true, 'image' => true, 'voice' => true], byok::state());
@@ -203,6 +207,10 @@ final class byok_test extends \advanced_testcase {
 
     /**
      * A product deck is written on the site's own AI with the service's prompt, without LMS Labs credentials.
+     *
+     * @covers \mod_productexplainer\byok
+     * @covers \mod_productexplainer\local\byok\engine
+     * @covers \mod_productexplainer\aicoursebuilder\generator
      */
     public function test_product_deck_on_own_ai(): void {
         $slides = array_fill(0, 8, ['type' => 'product-overview', 'title' => 'Overview', 'content' => new \stdClass()]);
@@ -228,6 +236,10 @@ final class byok_test extends \advanced_testcase {
 
     /**
      * A deck the model cuts short is refused with the service's message.
+     *
+     * @covers \mod_productexplainer\byok
+     * @covers \mod_productexplainer\local\byok\engine
+     * @covers \mod_productexplainer\aicoursebuilder\generator
      */
     public function test_product_deck_cut_short(): void {
         $this->answers = [json_encode(['slides' => [['type' => 'faq']]])];
@@ -243,6 +255,10 @@ final class byok_test extends \advanced_testcase {
 
     /**
      * A concept deck gets the service's picture prompts and mode.
+     *
+     * @covers \mod_productexplainer\byok
+     * @covers \mod_productexplainer\local\byok\engine
+     * @covers \mod_productexplainer\aicoursebuilder\generator
      */
     public function test_concept_deck_on_own_ai(): void {
         $this->answers = [json_encode($this->concept())];
@@ -271,6 +287,10 @@ final class byok_test extends \advanced_testcase {
 
     /**
      * An incomplete quiz is repaired once, as the service does, and a second failure is reported.
+     *
+     * @covers \mod_productexplainer\byok
+     * @covers \mod_productexplainer\local\byok\engine
+     * @covers \mod_productexplainer\aicoursebuilder\generator
      */
     public function test_concept_quiz_repair(): void {
         $this->answers = [json_encode($this->concept(false)), json_encode(['quizQuestions' => $this->quiz()])];
@@ -294,6 +314,10 @@ final class byok_test extends \advanced_testcase {
 
     /**
      * A failed provider call reports the provider's message, as the service reports its own.
+     *
+     * @covers \mod_productexplainer\byok
+     * @covers \mod_productexplainer\local\byok\engine
+     * @covers \mod_productexplainer\aicoursebuilder\generator
      */
     public function test_concept_provider_failure(): void {
         $result = byok::concept(['conceptName' => 'Pre-start checks']);
@@ -303,6 +327,10 @@ final class byok_test extends \advanced_testcase {
 
     /**
      * A slide picture is drawn on the site's own image AI in portrait and returned as the service returns it.
+     *
+     * @covers \mod_productexplainer\byok
+     * @covers \mod_productexplainer\local\byok\engine
+     * @covers \mod_productexplainer\aicoursebuilder\generator
      */
     public function test_slide_picture_on_own_ai(): void {
         $result = byok::image(['siteId' => '', 'apiKey' => '', 'imagePrompt' => 'A nurse checks a chart in a ward',
@@ -322,6 +350,10 @@ final class byok_test extends \advanced_testcase {
 
     /**
      * Narration on a Google key uses the same Chirp 3 HD voice at normal speed, and reports the Ogg length.
+     *
+     * @covers \mod_productexplainer\byok
+     * @covers \mod_productexplainer\local\byok\engine
+     * @covers \mod_productexplainer\aicoursebuilder\generator
      */
     public function test_narration_on_google_key(): void {
         $result = byok::tts(['siteId' => null, 'apiKey' => null, 'text' => "## Step one\n--- Check   the brakes.",
@@ -341,6 +373,10 @@ final class byok_test extends \advanced_testcase {
 
     /**
      * Narration on an OpenAI key gets the closest OpenAI voice.
+     *
+     * @covers \mod_productexplainer\byok
+     * @covers \mod_productexplainer\local\byok\engine
+     * @covers \mod_productexplainer\aicoursebuilder\generator
      */
     public function test_narration_on_openai_key(): void {
         set_config('vendor_voice', 'openai', 'local_aiconfig');
@@ -353,6 +389,10 @@ final class byok_test extends \advanced_testcase {
 
     /**
      * A rate-limited voice is tried four times, then reported with the service's message.
+     *
+     * @covers \mod_productexplainer\byok
+     * @covers \mod_productexplainer\local\byok\engine
+     * @covers \mod_productexplainer\aicoursebuilder\generator
      */
     public function test_narration_rate_limited(): void {
         $this->voiceerror = 'RESOURCE_EXHAUSTED: quota';
@@ -371,6 +411,10 @@ final class byok_test extends \advanced_testcase {
 
     /**
      * AI Course Builder builds a full concept deck, pictures included, with no credits and no LMS Labs credentials.
+     *
+     * @covers \mod_productexplainer\byok
+     * @covers \mod_productexplainer\local\byok\engine
+     * @covers \mod_productexplainer\aicoursebuilder\generator
      */
     public function test_course_builder_on_own_ai(): void {
         global $DB;
@@ -406,6 +450,10 @@ final class byok_test extends \advanced_testcase {
 
     /**
      * The service's narration pieces: one Ogg clip when short, MP3 pieces split at sentences when long.
+     *
+     * @covers \mod_productexplainer\byok
+     * @covers \mod_productexplainer\local\byok\engine
+     * @covers \mod_productexplainer\aicoursebuilder\generator
      */
     public function test_long_narration_is_split(): void {
         $sentence = str_repeat('word ', 99) . 'end. ';

@@ -125,6 +125,10 @@
 }
 
 .pe-builder-header {
+    display: -webkit-box;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+    display: -ms-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: flex;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -144,6 +148,10 @@
     border-radius: 12px;
     background: linear-gradient(135deg, #7c3aed, #6366f1);
     color: #fff;
+    display: -webkit-box;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+    display: -ms-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: flex;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -566,6 +574,10 @@
     border-radius: 50% !important;
     cursor: pointer;
     /* stylelint-disable-next-line declaration-no-important */
+    display: -webkit-box !important;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties, declaration-no-important */
+    display: -ms-flexbox !important;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties, declaration-no-important */
     display: flex !important;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -702,6 +714,10 @@
     /* stylelint-disable-next-line declaration-no-important */
     cursor: pointer !important;
     /* stylelint-disable-next-line declaration-no-important */
+    display: -webkit-box !important;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties, declaration-no-important */
+    display: -ms-flexbox !important;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties, declaration-no-important */
     display: flex !important;
     /* stylelint-disable-next-line declaration-no-important */
     -webkit-box-align: center !important;
@@ -933,6 +949,10 @@
 }
 
 .pe-slide-inner {
+    display: -webkit-box;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+    display: -ms-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: flex;
     aspect-ratio: 16 / 9;
     min-height: 260px;
@@ -983,6 +1003,10 @@
     flex: 1;
     min-height: 0;
     padding: 22px 26px;
+    display: -webkit-box;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+    display: -ms-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: flex;
     -webkit-box-orient: vertical;
     -webkit-box-direction: normal;
@@ -1201,6 +1225,8 @@
 .pe-slide-story .pe-slide-image-col,
 .pe-slide-troubleshoot .pe-slide-image-col,
 .pe-slide-stafftips .pe-slide-image-col {
+    background: -webkit-gradient(linear, left top, right bottom, from(#1e1b4b), color-stop(40%, #312e81), to(#1a1740));
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     background: linear-gradient(160deg, #1e1b4b 0%, #312e81 40%, #1a1740 100%);
     position: relative;
 }
@@ -1275,6 +1301,10 @@
 
 /* ── Product route type badges — mirrors pe-cx-badge colour system ────────── */
 .pe-prod-badge {
+    display: -webkit-inline-box;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
+    display: -ms-inline-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: inline-flex;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -1391,6 +1421,10 @@
     border: 1px solid rgba(0, 0, 0, 0.07);
     border-radius: 12px;
     padding: 12px 14px;
+    display: -webkit-box;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+    display: -ms-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: flex;
     /* stylelint-disable-next-line csstree/validator */
     -webkit-box-align: flex-start;
@@ -1480,6 +1514,8 @@
 }
 
 .pe-explanation-box {
+    background: -webkit-gradient(linear, left top, right bottom, from(#f5f7ff), to(#eef2ff));
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     background: linear-gradient(135deg, #f5f7ff 0%, #eef2ff 100%);
     border: 1px solid rgba(99, 102, 241, 0.2);
     border-left: 4px solid var(--pe-accent, #3b82f6);
@@ -1519,6 +1555,10 @@
     border: 1px solid rgba(0, 0, 0, 0.07);
     border-radius: 10px;
     padding: 12px 14px;
+    display: -webkit-box;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+    display: -ms-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: flex;
     gap: 10px;
     /* stylelint-disable-next-line csstree/validator */
@@ -1573,6 +1613,8 @@
 }
 
 .pe-talking-point {
+    background: -webkit-gradient(linear, left top, right bottom, from(#f0fdf4), to(#dcfce7));
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
     border: 1px solid #bbf7d0;
     border-left: 4px solid #16a34a;
@@ -1607,6 +1649,10 @@
     border: 1px solid rgba(0, 0, 0, 0.07);
     border-radius: 10px;
     padding: 12px 14px;
+    display: -webkit-box;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+    display: -ms-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: flex;
     gap: 10px;
     /* stylelint-disable-next-line csstree/validator */
@@ -1661,6 +1707,8 @@
 }
 
 .pe-best-fit {
+    background: -webkit-gradient(linear, left top, right bottom, from(#faf5ff), to(#f3e8ff));
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     background: linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%);
     border: 1px solid rgba(167, 139, 250, 0.3);
     border-left: 4px solid #7c3aed;
@@ -1738,6 +1786,8 @@
 }
 
 .pe-conversation-box {
+    background: -webkit-gradient(linear, left top, right bottom, from(#eff6ff), to(#dbeafe));
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
     border: 1px solid #bfdbfe;
     border-left: 4px solid #2563eb;
@@ -1807,6 +1857,10 @@
     border: 1px solid rgba(0, 0, 0, 0.07);
     border-radius: 10px;
     padding: 11px 14px;
+    display: -webkit-box;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+    display: -ms-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: flex;
     gap: 10px;
     /* stylelint-disable-next-line csstree/validator */
@@ -1878,6 +1932,8 @@
 }
 
 .pe-staff-tip {
+    background: -webkit-gradient(linear, left top, right bottom, from(#fffbeb), to(#fef3c7));
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
     border: 1px solid #fde68a;
     border-left: 4px solid #d97706;
@@ -2105,6 +2161,10 @@
     font-weight: 600;
     /* stylelint-disable-next-line declaration-no-important */
     cursor: pointer !important;
+    display: -webkit-box;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+    display: -ms-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: flex;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -2275,6 +2335,10 @@
     /* stylelint-disable-next-line declaration-no-important */
     cursor: pointer !important;
     /* stylelint-disable-next-line declaration-no-important */
+    display: -webkit-box !important;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties, declaration-no-important */
+    display: -ms-flexbox !important;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties, declaration-no-important */
     display: flex !important;
     /* stylelint-disable-next-line declaration-no-important */
     -webkit-box-align: center !important;
@@ -2364,6 +2428,10 @@
     -ms-flex: 1;
     flex: 1;
     min-height: 0;
+    display: -webkit-box;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+    display: -ms-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: flex;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -2642,6 +2710,10 @@
     padding: 0;
     margin: 0 0 18px;
     text-align: left;
+    display: -webkit-box;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+    display: -ms-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: flex;
     -webkit-box-orient: vertical;
     -webkit-box-direction: normal;
@@ -2651,6 +2723,10 @@
 }
 
 .pe-route-card-list li {
+    display: -webkit-box;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+    display: -ms-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: flex;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -2678,6 +2754,10 @@
 
 .pe-route-btn {
     /* stylelint-disable-next-line declaration-no-important */
+    display: -webkit-box !important;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties, declaration-no-important */
+    display: -ms-flexbox !important;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties, declaration-no-important */
     display: flex !important;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -2823,6 +2903,10 @@
 }
 
 .pe-actions-row {
+    display: -webkit-box;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+    display: -ms-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: flex;
     -ms-flex-wrap: wrap;
     flex-wrap: wrap;
@@ -2832,6 +2916,10 @@
 }
 
 .pe-save-bar {
+    display: -webkit-box;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+    display: -ms-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: flex;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -2846,6 +2934,10 @@
 }
 
 .pe-divider {
+    display: -webkit-box;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+    display: -ms-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: flex;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -2943,6 +3035,10 @@
 }
 
 .pe-concept-credits-note {
+    display: -webkit-box;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+    display: -ms-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: flex;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -3062,6 +3158,10 @@
 }
 
 .pe-cx-callout {
+    display: -webkit-box;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+    display: -ms-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: flex;
     /* stylelint-disable-next-line csstree/validator */
     -webkit-box-align: flex-start;
@@ -3110,56 +3210,74 @@
     padding-left: 18px;
 }
 
-/* stylelint-disable-next-line block-opening-brace-newline-after */
-.pe-cx-callout--stat { background: linear-gradient(135deg, #ede9fe 0%, #ddd6fe 100%);
+.pe-cx-callout--stat {
+    background: -webkit-gradient(linear, left top, right bottom, from(#ede9fe), to(#ddd6fe));
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
+    background: linear-gradient(135deg, #ede9fe 0%, #ddd6fe 100%);
     color: #4c1d95;
     border-color: rgba(109, 40, 217, 0.18);
     border-left-color: #7c3aed;
 }
-/* stylelint-disable-next-line block-opening-brace-newline-after */
-.pe-cx-callout--role { background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+.pe-cx-callout--role {
+    background: -webkit-gradient(linear, left top, right bottom, from(#e0f2fe), to(#bae6fd));
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
+    background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
     color: #0c4a6e;
     border-color: rgba(2, 132, 199, 0.2);
     border-left-color: #0284c7;
 }
-/* stylelint-disable-next-line block-opening-brace-newline-after */
-.pe-cx-callout--challenge { background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+.pe-cx-callout--challenge {
+    background: -webkit-gradient(linear, left top, right bottom, from(#fef3c7), to(#fde68a));
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
+    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
     color: #78350f;
     border-color: rgba(217, 119, 6, 0.2);
     border-left-color: #d97706;
 }
-/* stylelint-disable-next-line block-opening-brace-newline-after */
-.pe-cx-callout--definition { background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+.pe-cx-callout--definition {
+    background: -webkit-gradient(linear, left top, right bottom, from(#f0fdf4), to(#dcfce7));
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
+    background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
     color: #14532d;
     border-color: rgba(22, 163, 74, 0.2);
     border-left-color: #16a34a;
 }
-/* stylelint-disable-next-line block-opening-brace-newline-after */
-.pe-cx-callout--result { background: linear-gradient(135deg, #fefce8 0%, #fef9c3 100%);
+.pe-cx-callout--result {
+    background: -webkit-gradient(linear, left top, right bottom, from(#fefce8), to(#fef9c3));
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
+    background: linear-gradient(135deg, #fefce8 0%, #fef9c3 100%);
     color: #713f12;
     border-color: rgba(202, 138, 4, 0.2);
     border-left-color: #ca8a04;
 }
-/* stylelint-disable-next-line block-opening-brace-newline-after */
-.pe-cx-callout--fix { background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+.pe-cx-callout--fix {
+    background: -webkit-gradient(linear, left top, right bottom, from(#f0fdf4), to(#dcfce7));
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
+    background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
     color: #14532d;
     border-color: rgba(22, 163, 74, 0.2);
     border-left-color: #16a34a;
 }
-/* stylelint-disable-next-line block-opening-brace-newline-after */
-.pe-cx-callout--protip { background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+.pe-cx-callout--protip {
+    background: -webkit-gradient(linear, left top, right bottom, from(#eff6ff), to(#dbeafe));
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
     color: #1e3a5f;
     border-color: rgba(37, 99, 235, 0.18);
     border-left-color: #2563eb;
 }
-/* stylelint-disable-next-line block-opening-brace-newline-after */
-.pe-cx-callout--reflect { background: linear-gradient(135deg, #fdf4ff 0%, #f3e8ff 100%);
+.pe-cx-callout--reflect {
+    background: -webkit-gradient(linear, left top, right bottom, from(#fdf4ff), to(#f3e8ff));
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
+    background: linear-gradient(135deg, #fdf4ff 0%, #f3e8ff 100%);
     color: #4a044e;
     border-color: rgba(147, 51, 234, 0.18);
     border-left-color: #9333ea;
 }
-/* stylelint-disable-next-line block-opening-brace-newline-after */
-.pe-cx-callout--commit { background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+.pe-cx-callout--commit {
+    background: -webkit-gradient(linear, left top, right bottom, from(#f0f9ff), to(#e0f2fe));
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
+    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
     color: #0c4a6e;
     border-color: rgba(2, 132, 199, 0.18);
     border-left-color: #0284c7;
@@ -3173,6 +3291,10 @@
 }
 
 .pe-cx-component {
+    display: -webkit-box;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+    display: -ms-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: flex;
     /* stylelint-disable-next-line csstree/validator */
     -webkit-box-align: flex-start;
@@ -3193,6 +3315,10 @@
     border-radius: 7px;
     background: #ede9fe;
     color: #6d28d9;
+    display: -webkit-box;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+    display: -ms-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: flex;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -3234,6 +3360,10 @@
 }
 
 .pe-cx-step {
+    display: -webkit-box;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+    display: -ms-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: flex;
     /* stylelint-disable-next-line csstree/validator */
     -webkit-box-align: flex-start;
@@ -3252,10 +3382,16 @@
     width: 28px;
     height: 28px;
     border-radius: 50%;
+    background: -webkit-gradient(linear, left top, right bottom, from(#3b82f6), to(#2563eb));
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
     color: #fff;
     font-size: 0.76rem;
     font-weight: 800;
+    display: -webkit-box;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+    display: -ms-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: flex;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -3306,6 +3442,10 @@
     color: #475569;
     font-style: italic;
     margin-top: 8px;
+    display: -webkit-box;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+    display: -ms-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: flex;
     /* stylelint-disable-next-line csstree/validator */
     -webkit-box-align: flex-start;
@@ -3367,6 +3507,10 @@
 }
 
 .pe-narration-header {
+    display: -webkit-box;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+    display: -ms-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: flex;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -3382,6 +3526,10 @@
 }
 
 .pe-narration-header-left {
+    display: -webkit-box;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+    display: -ms-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: flex;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -3391,6 +3539,10 @@
 }
 
 .pe-narration-header-icon {
+    display: -webkit-box;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+    display: -ms-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: flex;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -3431,6 +3583,10 @@
 }
 
 .pe-narration-toggle-btn {
+    display: -webkit-inline-box;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
+    display: -ms-inline-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: inline-flex;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -3466,6 +3622,10 @@
 
 .pe-narration-body {
     padding: 16px 18px;
+    display: -webkit-box;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+    display: -ms-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: flex;
     -webkit-box-orient: vertical;
     -webkit-box-direction: normal;
@@ -3475,6 +3635,10 @@
 }
 
 .pe-narration-slide-item {
+    display: -webkit-box;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+    display: -ms-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: flex;
     -webkit-box-orient: vertical;
     -webkit-box-direction: normal;
@@ -3520,6 +3684,10 @@
 }
 .pe-quiz-edit-options {
     margin-top: 22px;
+    display: -webkit-box;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+    display: -ms-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: flex;
     -webkit-box-orient: vertical;
     -webkit-box-direction: normal;
@@ -3528,6 +3696,10 @@
     gap: 6px;
 }
 .pe-quiz-edit-opt-row {
+    display: -webkit-box;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+    display: -ms-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: flex;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -3535,6 +3707,10 @@
     gap: 8px;
 }
 .pe-quiz-edit-correct-wrap {
+    display: -webkit-box;
+    /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+    display: -ms-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: flex;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -3551,6 +3727,10 @@
     margin: 0;
 }
 .pe-quiz-edit-letter {
+    display: -webkit-inline-box;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
+    display: -ms-inline-flexbox;
+    /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
     display: inline-flex;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -4543,6 +4723,10 @@
         padding: 22px 26px;
     }
     .pe-audio-instruction {
+        display: -webkit-box;
+        /* stylelint-disable-next-line csstree/validator, declaration-block-no-duplicate-properties */
+        display: -ms-flexbox;
+        /* stylelint-disable-next-line declaration-block-no-duplicate-properties */
         display: flex;
     }
     /* Slides restore side-by-side layout (overrides any mobile stacking) */
@@ -5155,13 +5339,8 @@
     position: relative;
     z-index: 1;
     height: 18px;
-    background:
-        linear-gradient(
-            90deg,
-            var(--pe-cert-accent, #3b82f6) 0%,
-            var(--pe-cert-accent, #3b82f6) 70%,
-            rgba(255, 255, 255, 0.18) 100%
-        );
+    /* stylelint-disable-next-line max-line-length */
+    background: linear-gradient(90deg, var(--pe-cert-accent, #3b82f6) 0%, var(--pe-cert-accent, #3b82f6) 70%, rgba(255, 255, 255, 0.18) 100%);
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
 }
@@ -5171,13 +5350,8 @@
     position: relative;
     z-index: 1;
     height: 18px;
-    background:
-        linear-gradient(
-            90deg,
-            var(--pe-cert-accent, #3b82f6) 0%,
-            var(--pe-cert-accent, #3b82f6) 70%,
-            rgba(255, 255, 255, 0.18) 100%
-        );
+    /* stylelint-disable-next-line max-line-length */
+    background: linear-gradient(90deg, var(--pe-cert-accent, #3b82f6) 0%, var(--pe-cert-accent, #3b82f6) 70%, rgba(255, 255, 255, 0.18) 100%);
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
 }
