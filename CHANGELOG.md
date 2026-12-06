@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.2.2] - 2026-12-06
+
+### Changed
+- The editor's request handler reads the session key as letters and digits only (it was taken unfiltered), as the LMS Labs release checks require. No change for teachers or learners. Includes everything in 1.2.1, which never reached the store.
+
 ## [1.2.1] - 2026-12-01
 
 ### Added
