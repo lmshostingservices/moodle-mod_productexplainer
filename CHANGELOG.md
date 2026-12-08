@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.3] - 2026-12-08
+
+### Changed
+- Privacy: the plugin now declares the learner data it keeps (attempts, time per slide, quiz answers) and the LMS Labs AI service it calls, and supports Moodle's data export and deletion requests. It wrongly said it stored no personal data.
+- Settings help, file headers and the certificate fallback name say LMS Labs instead of an old product name.
+
 ## [1.2.2] - 2026-12-06
 
 ### Changed

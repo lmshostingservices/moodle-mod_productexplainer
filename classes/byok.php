@@ -21,7 +21,7 @@ use mod_productexplainer\local\byok\engine;
 /**
  * Bring your own AI: Slide Flow work that runs on the site's own AI instead of LMS Labs credits.
  *
- * AI Grader Central Config (local_aiconfig) decides, for each kind of work, whether it runs on LMS Labs credits,
+ * LMS Labs Central Config (local_aiconfig) decides, for each kind of work, whether it runs on LMS Labs credits,
  * the Moodle AI subsystem or the site's own key. Slide text, slide pictures and narration are decided separately,
  * so a site can write slides on its own AI and still narrate on credits. Work on the site's own AI runs the service's
  * own logic (local\byok\engine) inside this Moodle site and answers exactly as the service would.

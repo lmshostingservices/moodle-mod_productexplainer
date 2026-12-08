@@ -28,7 +28,7 @@
  *   get_manifest          - return current manifest JSON for the activity
  *
  * @package    mod_productexplainer
- * @copyright  2026 AI Grader
+ * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

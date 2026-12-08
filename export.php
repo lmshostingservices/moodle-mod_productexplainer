@@ -21,7 +21,7 @@
  * The export contains the quiz answer key, so it requires the manage capability.
  *
  * @package    mod_productexplainer
- * @copyright  2026 AI Grader
+ * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

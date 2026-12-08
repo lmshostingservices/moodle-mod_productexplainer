@@ -26,7 +26,7 @@
  * Restore productexplainer activity structure step class.
  *
  * @package    mod_productexplainer
- * @copyright  2026 AI Grader
+ * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class restore_productexplainer_activity_structure_step extends restore_activity_structure_step {
