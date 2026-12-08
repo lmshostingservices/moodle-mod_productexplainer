@@ -18,7 +18,7 @@
  * Canonical narration resolution and publication validation.
  *
  * @package    mod_productexplainer
- * @copyright  2026 AI Grader
+ * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -29,7 +29,7 @@ namespace mod_productexplainer\local;
  * Legacy AI voiceoverText is not a teacher override.
  *
  * @package    mod_productexplainer
- * @copyright  2026 AI Grader
+ * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class narration {

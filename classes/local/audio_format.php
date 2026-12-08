@@ -18,7 +18,7 @@
  * Narration service audio validation.
  *
  * @package    mod_productexplainer
- * @copyright  2026 AI Grader
+ * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -28,7 +28,7 @@ namespace mod_productexplainer\local;
  * Validates service bytes and declared MIME before any file is written.
  *
  * @package    mod_productexplainer
- * @copyright  2026 AI Grader
+ * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class audio_format {

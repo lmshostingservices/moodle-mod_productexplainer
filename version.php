@@ -20,14 +20,14 @@
  * The release history lives in CHANGELOG.md alongside this file.
  *
  * @package    mod_productexplainer
- * @copyright  2026 AI Grader
+ * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version   = 2026120600;
+$plugin->version   = 2026120800;
 $plugin->requires  = 2022041900;      // Moodle 4.0.
 $plugin->component = 'mod_productexplainer';
 $plugin->maturity  = MATURITY_STABLE;
-$plugin->release   = '1.2.2';
+$plugin->release   = '1.2.3';

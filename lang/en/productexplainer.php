@@ -18,7 +18,7 @@
  * Language strings for mod_productexplainer
  *
  * @package    mod_productexplainer
- * @copyright  2026 AI Grader
+ * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -27,7 +27,7 @@ defined('MOODLE_INTERNAL') || die();
 $string['accentcolor'] = 'Slide accent colour';
 $string['accentcolor_help'] = 'Choose the highlight colour used for icons, headings, progress bar and slide dots. Enter a hex colour code (e.g. #3b82f6 for blue, #10b981 for green, #f59e0b for amber). Leave blank to use the default blue.';
 $string['apikey'] = 'API Key';
-$string['apikey_desc'] = 'Your AI Grader API Key.';
+$string['apikey_desc'] = 'Your LMS Labs API Key.';
 $string['appearanceheading'] = 'Appearance &amp; transitions';
 $string['certificateheading'] = 'Completion certificate';
 $string['certificatelogourl'] = 'Certificate logo URL';
@@ -67,14 +67,30 @@ $string['nocontentyet'] = 'No slides generated yet.';
 $string['pluginadministration'] = 'AI Slide Flow administration';
 $string['pluginname'] = 'AI Slide Flow';
 $string['previous'] = 'Previous';
-$string['privacy:metadata'] = 'The AI Slide Flow activity stores the generated slide manifest in the database. No personal data is stored beyond Moodle\'s standard activity completion tracking.';
+$string['privacy:attemptspath'] = 'Attempts';
+$string['privacy:metadata:answers'] = 'The answer a learner chose for each quiz question in an attempt.';
+$string['privacy:metadata:answers:iscorrect'] = 'Whether the answer was correct.';
+$string['privacy:metadata:answers:qtext'] = 'The question text.';
+$string['privacy:metadata:answers:selectedidx'] = 'The option the learner chose.';
+$string['privacy:metadata:attempts'] = 'A record of each time a learner completes the activity.';
+$string['privacy:metadata:attempts:route'] = 'The path the learner took through the activity.';
+$string['privacy:metadata:attempts:score'] = 'The learner quiz score.';
+$string['privacy:metadata:attempts:timecreated'] = 'When the attempt was saved.';
+$string['privacy:metadata:attempts:timetaken'] = 'How long the attempt took.';
+$string['privacy:metadata:attempts:userid'] = 'The learner who made the attempt.';
+$string['privacy:metadata:lmslabs'] = 'When a teacher generates slides, images or voiceover, the content they provide is sent to the LMS Labs AI service at lms-labs.com. No learner data is sent.';
+$string['privacy:metadata:lmslabs:content'] = 'The topic, document text or slide text the teacher provides.';
+$string['privacy:metadata:lmslabs:siteid'] = 'The Site ID and API key that identify this Moodle site at lms-labs.com.';
+$string['privacy:metadata:slidetimes'] = 'How long a learner spent on each slide in an attempt.';
+$string['privacy:metadata:slidetimes:slidetitle'] = 'The slide title.';
+$string['privacy:metadata:slidetimes:timesecs'] = 'Seconds spent on the slide.';
 $string['productexplainer:addinstance'] = 'Add a new AI Slide Flow activity';
 $string['productexplainer:manage'] = 'Manage AI Slide Flow content';
 $string['productexplainer:view'] = 'View AI Slide Flow';
 $string['requirevoiceover'] = 'Require voiceover before advancing';
 $string['requirevoiceover_help'] = 'If enabled, students must listen to the full voiceover before the Next arrow becomes active and they can advance to the next slide.';
 $string['siteid'] = 'Site ID';
-$string['siteid_desc'] = 'Your AI Grader Site ID (from local_aiconfig or plugin settings).';
+$string['siteid_desc'] = 'Your LMS Labs Site ID (from local_aiconfig or plugin settings).';
 $string['slidecount'] = 'Slide {$a->current} of {$a->total}';
 $string['slidetransition'] = 'Slide transition effect';
 $string['slidetransition_help'] = 'Choose how slides animate when the student navigates between them.';

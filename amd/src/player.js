@@ -5689,7 +5689,7 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration'], functi
         if (cfg.siteLogoUrl) {
             logoHtml = '<img class="pe-cert-logo-img" src="' + escHtml(cfg.siteLogoUrl) + '" alt="' + escHtml(cfg.siteName || '') + '">';
         } else {
-            logoHtml = '<div class="pe-cert-logo-text">' + escHtml(cfg.siteName || 'AI Grader') + '</div>';
+            logoHtml = '<div class="pe-cert-logo-text">' + escHtml(cfg.siteName || '') + '</div>';
         }
 
         var cpdHtml = '';
@@ -5756,7 +5756,7 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration'], functi
         h += '</div>';
         // Footer: sig line left, download right
         h += '<div class="pe-cert-footer-row">';
-        h += '<div class="pe-cert-sig"><div class="pe-cert-sig-line"></div><div class="pe-cert-sig-label">Authorised by ' + escHtml(cfg.siteName || 'AI Grader') + '</div></div>';
+        h += '<div class="pe-cert-sig"><div class="pe-cert-sig-line"></div><div class="pe-cert-sig-label">Authorised by ' + escHtml(cfg.siteName || '') + '</div></div>';
         h += '<div class="pe-cert-footer-actions">' + dlBtnHtml + '</div>';
         h += '</div>';
         h += '</div>'; // Pe-cert-frame

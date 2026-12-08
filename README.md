@@ -9,6 +9,14 @@ publish it. Students work through the slides in a self-contained player with opt
 voiceover narration. Teachers get a per-activity analytics dashboard and can export all
 generated text for reuse elsewhere.
 
+## Summary
+
+Turn a product document or a workplace concept into a narrated, interactive slide deck with an optional knowledge check and completion certificate.
+
+## Description
+
+AI Slide Flow is an activity module. Teachers generate slides, images and voiceover with the LMS Labs AI service, review and edit them in a built-in builder, then publish. Learners work through the slides with optional narration and a short quiz; teachers see per-activity analytics and can export the generated text.
+
 ---
 
 ## Features
@@ -65,7 +73,7 @@ generated text for reuse elsewhere.
 This plugin **requires an external service** to generate content. It is not usable
 offline or without an account.
 
-Slide text, images and voiceover are produced by calling the AI Grader / LMS-Labs API at
+Slide text, images and voiceover are produced by calling the LMS Labs API at
 `https://lms-labs.com`. When a teacher generates content, the request sends the site ID,
 the API key and the teacher-supplied material (product name, pasted text, uploaded
 document contents, or the concept details) to that service. No student personal data is
@@ -150,7 +158,7 @@ and — when "Include user data" is selected — the attempt, slide-time and ans
 
 GNU GPL v3 or later. See `LICENSE`.
 
-Copyright 2026 AI Grader.
+Copyright 2026 LMS Labs.
 
 ---
 

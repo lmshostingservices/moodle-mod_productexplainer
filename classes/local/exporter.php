@@ -29,7 +29,7 @@ require_once(__DIR__ . '/narration.php');
  * field names, so a new slide type or a new field exports correctly without a code change.
  *
  * @package    mod_productexplainer
- * @copyright  2026 AI Grader
+ * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class exporter {
