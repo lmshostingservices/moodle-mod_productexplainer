@@ -60,7 +60,7 @@ AI Slide Flow is an activity module. Teachers generate slides, images and voiceo
 
 | | |
 |---|---|
-| Moodle | 4.0 (2022041900) or later. Tested against 4.5 LTS and 5.2. |
+| Moodle | 4.2 (2023042400) or later. Tested against 4.5 LTS, 5.2 and 5.3. |
 | PHP | 8.1 or later. Tested on 8.3 and 8.4. |
 | Database | Any Moodle-supported database. Tested on PostgreSQL 16. |
 | PHP extensions | `curl`, `zlib` (both standard in a Moodle install). |

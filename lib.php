@@ -112,15 +112,22 @@ function productexplainer_delete_instance($id) {
  * @return mixed
  */
 function productexplainer_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options = []) {
-    require_login();
     if ($context->contextlevel != CONTEXT_MODULE) {
         return false;
     }
     if ($filearea !== 'slideimages' && $filearea !== 'slidevoiceovers') {
         return false;
     }
+    // Only people who can open this activity in its course may fetch its slide pictures and narration.
+    require_course_login($course, true, $cm);
+    require_capability('mod/productexplainer:view', $context);
+
     $fs = get_file_storage();
     $itemid  = (int) array_shift($args);
+    // Files are stored under the activity's own instance id; any other item id is refused.
+    if ($itemid !== (int)$cm->instance) {
+        return false;
+    }
     $filename = array_pop($args);
     $filepath = $args ? '/' . implode('/', $args) . '/' : '/';
     $file = $fs->get_file($context->id, 'mod_productexplainer', $filearea, $itemid, $filepath, $filename);

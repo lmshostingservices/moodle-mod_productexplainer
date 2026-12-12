@@ -80,25 +80,6 @@ $canmanage = has_capability('mod/productexplainer:manage', $context)
 
 $buildermode = $canmanage && (!$hasmanifest || $editmode);
 
-// Get credentials via local_aiconfig or fallback to plugin settings.
-$aiconfiglib = $CFG->dirroot . '/local/aiconfig/lib.php';
-if (file_exists($aiconfiglib)) {
-    require_once($aiconfiglib);
-}
-if (function_exists('local_aiconfig_get_siteid')) {
-    $siteid = local_aiconfig_get_siteid('mod_productexplainer');
-} else {
-    $siteid = get_config('local_aiconfig', 'siteid') ?: get_config('mod_productexplainer', 'siteid') ?: '';
-}
-if (function_exists('local_aiconfig_get_apikey')) {
-    $apikey = local_aiconfig_get_apikey('mod_productexplainer');
-} else {
-    $apikey = get_config('local_aiconfig', 'apikey') ?: get_config('mod_productexplainer', 'apikey') ?: '';
-}
-
-$verstr = get_config('mod_productexplainer', 'version');
-$PAGE->requires->css(new moodle_url('/mod/productexplainer/styles.css', ['ver' => $verstr]));
-
 // Pass manifest to JS (URL-encoded to avoid escaping issues).
 $manifestforjs = '';
 if ($hasmanifest && $manifestdata) {
@@ -111,8 +92,6 @@ $PAGE->requires->js_call_amd('mod_productexplainer/player', 'init', [[
     'builderMode'          => $buildermode,
     'hasManifest'          => $hasmanifest,
     'manifest'             => $manifestforjs,
-    'siteId'               => $siteid,
-    'apiKey'               => $apikey,
     'enableVoiceover'      => (bool)(int)$pe->enablevoiceover,
     'voiceLanguage'        => $pe->voicelanguage ?: 'en-AU',
     'voiceStyle'           => $pe->voicestyle ?: 'Zephyr',
@@ -155,48 +134,27 @@ $PAGE->requires->js_call_amd('mod_productexplainer/player', 'init', [[
     'ownAi'                => \mod_productexplainer\byok::state(),
 ]]);
 
-echo $OUTPUT->header();
-
-// Container that AMD player.js will fill.
-echo '<div id="pe-app" class="pe-app" data-cmid="' . $cm->id . '">';
-echo '<div id="pe-loading" class="pe-loading"><div class="pe-spinner"></div><p>Loading...</p></div>';
-echo '</div>';
-
-// Edit button + Reports link + content download for teachers.
-if ($canmanage && $hasmanifest) {
-    $editurl   = new moodle_url('/mod/productexplainer/view.php', ['id' => $id, 'edit' => 1]);
-    $reporturl = new moodle_url('/mod/productexplainer/report.php', ['id' => $id]);
-    echo '<div class="pe-edit-bar">';
-    if (!$buildermode) {
-        echo html_writer::link(
-            $editurl,
-            get_string('editslides', 'productexplainer'),
-            ['class' => 'btn btn-secondary btn-sm']
-        );
-        echo ' ';
-        echo html_writer::link(
-            $reporturl,
-            get_string('viewreports', 'productexplainer'),
-            ['class' => 'btn btn-primary btn-sm']
-        );
-        echo ' ';
-    }
-    // FEAT-CONTENT-EXPORT: download the generated slide + quiz content for reuse in
-    // other plugins. Teacher-only, because the export includes the quiz answer key.
-    echo html_writer::span(get_string('exportcontent', 'productexplainer') . ':', 'pe-export-label');
-    echo ' ';
+$templatedata = [
+    'cmid' => $cm->id,
+    'showeditbar' => $canmanage && $hasmanifest,
+    'showeditlinks' => !$buildermode,
+    'editurl' => (new moodle_url('/mod/productexplainer/view.php', ['id' => $id, 'edit' => 1]))->out(false),
+    'reporturl' => (new moodle_url('/mod/productexplainer/report.php', ['id' => $id]))->out(false),
+    'exports' => [],
+];
+// FEAT-CONTENT-EXPORT: download the generated slide and quiz content for reuse in other
+// plugins. Teacher-only, because the export includes the quiz answer key.
+if ($templatedata['showeditbar']) {
     foreach (['txt' => 'exporttxt', 'md' => 'exportmd', 'json' => 'exportjson'] as $fmt => $strkey) {
-        $exporturl = new moodle_url('/mod/productexplainer/export.php', [
-            'id' => $id, 'format' => $fmt, 'sesskey' => sesskey(),
-        ]);
-        echo html_writer::link(
-            $exporturl,
-            get_string($strkey, 'productexplainer'),
-            ['class' => 'btn btn-outline-secondary btn-sm']
-        );
-        echo ' ';
+        $templatedata['exports'][] = [
+            'url' => (new moodle_url('/mod/productexplainer/export.php', [
+                'id' => $id, 'format' => $fmt, 'sesskey' => sesskey(),
+            ]))->out(false),
+            'label' => get_string($strkey, 'productexplainer'),
+        ];
     }
-    echo '</div>';
 }
 
+echo $OUTPUT->header();
+echo $OUTPUT->render_from_template('mod_productexplainer/view', $templatedata);
 echo $OUTPUT->footer();
