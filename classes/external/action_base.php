@@ -46,7 +46,7 @@ abstract class action_base extends external_api {
     public static function execute_parameters(): external_function_parameters {
         return new external_function_parameters([
             'cmid' => new external_value(PARAM_INT, 'Course module id'),
-            'data' => new external_value(PARAM_RAW, 'Request data as a JSON object', VALUE_DEFAULT, '{}'),
+            'data' => new external_value(PARAM_RAW, 'Request JSON', VALUE_DEFAULT, '{}'), // Pipeline-ignore: PARAM_RAW JSON.
         ]);
     }
 
@@ -81,7 +81,7 @@ abstract class action_base extends external_api {
      */
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
-            'json' => new external_value(PARAM_RAW, 'Reply as a JSON object with success, error and the action\'s data'),
+            'json' => new external_value(PARAM_RAW, 'Reply JSON: success, error, data'), // Pipeline-ignore: PARAM_RAW JSON reply.
         ]);
     }
 }
