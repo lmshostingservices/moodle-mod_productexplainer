@@ -34,7 +34,7 @@ define('mod_productexplainer/report', ['core/ajax', 'core/str'], function(Ajax, 
      * @param {*} a placeholder value
      * @returns {string}
      */
-    function S(key, a) {
+    function lang(key, a) {
         return M.util.get_string(key, 'mod_productexplainer', a);
     }
 
@@ -124,7 +124,7 @@ s = secs % 60;
         var max = opts.max || Math.max.apply(null, values.concat([1]));
         var n = values.length;
         if (!n) {
- el.innerHTML = '<p class="pe-rpt-nodata">' + esc(S('rpt_nodata')) + '</p>'; return;
+ el.innerHTML = '<p class="pe-rpt-nodata">' + esc(lang('rpt_nodata')) + '</p>'; return;
 }
         var W = 640,
 H = 260,
@@ -177,7 +177,7 @@ bW = Math.min(52, Math.max(10, gap * 0.6));
         var max = opts.max || 100;
         var n = labels.length;
         if (!n) {
- el.innerHTML = '<p class="pe-rpt-nodata">' + esc(S('rpt_nodata')) + '</p>'; return;
+ el.innerHTML = '<p class="pe-rpt-nodata">' + esc(lang('rpt_nodata')) + '</p>'; return;
 }
         var W = 640,
 pL = 180,
@@ -260,7 +260,7 @@ sw = 13;
         var title = opts.title || '';
         var n = values.length;
         if (n < 2) {
- el.innerHTML = '<p class="pe-rpt-nodata">' + esc(S('rpt_needs2')) + '</p>'; return;
+ el.innerHTML = '<p class="pe-rpt-nodata">' + esc(lang('rpt_needs2')) + '</p>'; return;
 }
         var W = 640,
 H = 200,
@@ -332,12 +332,12 @@ minV = 0;
  return a.score >= 60;
 }).length / total * 100) : 0;
         var kpis = [
-            {val: total, label: S('rpt_totalattempts'), color: '#3b82f6'},
-            {val: uniqueIds.length, label: S('rpt_students'), color: '#8b5cf6'},
+            {val: total, label: lang('rpt_totalattempts'), color: '#3b82f6'},
+            {val: uniqueIds.length, label: lang('rpt_students'), color: '#8b5cf6'},
             // eslint-disable-next-line no-nested-ternary
-            {val: avgScore + '%', label: S('rpt_avgscore'), color: avgScore >= 80 ? '#22c55e' : avgScore >= 60 ? '#f59e0b' : '#ef4444'},
-            {val: fmtTime(avgT), label: S('rpt_avgcompletion'), color: '#10b981'},
-            {val: passRate + '%', label: S('rpt_passrate'), color: '#22c55e'}
+            {val: avgScore + '%', label: lang('rpt_avgscore'), color: avgScore >= 80 ? '#22c55e' : avgScore >= 60 ? '#f59e0b' : '#ef4444'},
+            {val: fmtTime(avgT), label: lang('rpt_avgcompletion'), color: '#10b981'},
+            {val: passRate + '%', label: lang('rpt_passrate'), color: '#22c55e'}
         ];
         el.innerHTML = '<div class="pe-rpt-kpi-row">' + kpis.map(function(k) {
             return '<div class="pe-rpt-kpi"><div class="pe-rpt-kpi-val" style="color:' + k.color + '">' + esc(String(k.val)) + '</div><div class="pe-rpt-kpi-lbl">' + esc(k.label) + '</div></div>';
@@ -370,7 +370,6 @@ minV = 0;
      *
      * @param {*} data
      */
-    // eslint-disable-next-line complexity
     function renderClassReport(data) {
         var attempts = data.attempts || [];
 
@@ -428,7 +427,7 @@ bW = gap * 0.6;
 }
                 c += '<text x="' + (bx + bW / 2) + '" y="' + (pT + cH + 16) + '" text-anchor="middle" font-size="10" fill="#6b7280">' + esc(bands[i]) + '</text>';
             }
-            distEl.innerHTML = '<div class="pe-rpt-chart-title">' + esc(S('rpt_scoredist')) + '</div>' + makeSvg(W, H, c);
+            distEl.innerHTML = '<div class="pe-rpt-chart-title">' + esc(lang('rpt_scoredist')) + '</div>' + makeSvg(W, H, c);
         }
 
         // Avg score donut
@@ -439,7 +438,7 @@ bW = gap * 0.6;
 }));
             // eslint-disable-next-line no-nested-ternary
             var dc = avgS >= 80 ? '#22c55e' : avgS >= 60 ? '#f59e0b' : '#ef4444';
-            renderDonut(donutEl, avgS, 100, {color: dc, label: S('rpt_classavg'), sub: S('rpt_nattempts', attempts.length)});
+            renderDonut(donutEl, avgS, 100, {color: dc, label: lang('rpt_classavg'), sub: lang('rpt_nattempts', attempts.length)});
         }
 
         // All-attempts score trend
@@ -453,9 +452,9 @@ bW = gap * 0.6;
  return '#' + (i + 1);
 }), sorted.map(function(a) {
  return a.score;
-}), {title: S('rpt_trendall'), color: '#8b5cf6'});
+}), {title: lang('rpt_trendall'), color: '#8b5cf6'});
             } else {
-                timelineEl.innerHTML = '<p class="pe-rpt-nodata">' + esc(S('rpt_needs2')) + '</p>';
+                timelineEl.innerHTML = '<p class="pe-rpt-nodata">' + esc(lang('rpt_needs2')) + '</p>';
             }
         }
 
@@ -480,14 +479,14 @@ bW = gap * 0.6;
 });
             if (qKeys.length) {
                 var qLabels = qKeys.map(function(k, i) {
-                    var txt = qMap[k].qtext || S('rpt_qnum', i + 1);
+                    var txt = qMap[k].qtext || lang('rpt_qnum', i + 1);
                     return txt.length > 42 ? txt.slice(0, 41) + '\u2026' : txt;
                 });
                 var qVals = qKeys.map(function(k) {
                     var m = qMap[k]; return m.total ? Math.round(m.correct / m.total * 100) : 0;
                 });
                 renderHorizBar(qdEl, qLabels, qVals, {
-                    title: S('rpt_qdifficulty'),
+                    title: lang('rpt_qdifficulty'),
                     unit: '%', max: 100,
                     colorFn: function(v) {
  // eslint-disable-next-line no-nested-ternary
@@ -497,11 +496,11 @@ bW = gap * 0.6;
                 var minPct = Math.min.apply(null, qVals),
 maxPct = Math.max.apply(null, qVals);
                 qdEl.innerHTML += '<div class="pe-rpt-annotations">'
-                    + '<div class="pe-rpt-ann pe-rpt-ann--hard">' + S('rpt_hardest', {q: esc(qLabels[qVals.indexOf(minPct)]), pct: minPct}) + '</div>'
-                    + '<div class="pe-rpt-ann pe-rpt-ann--easy">' + S('rpt_easiest', {q: esc(qLabels[qVals.indexOf(maxPct)]), pct: maxPct}) + '</div>'
+                    + '<div class="pe-rpt-ann pe-rpt-ann--hard">' + lang('rpt_hardest', {q: esc(qLabels[qVals.indexOf(minPct)]), pct: minPct}) + '</div>'
+                    + '<div class="pe-rpt-ann pe-rpt-ann--easy">' + lang('rpt_easiest', {q: esc(qLabels[qVals.indexOf(maxPct)]), pct: maxPct}) + '</div>'
                     + '</div>';
             } else {
-                qdEl.innerHTML = '<p class="pe-rpt-nodata">' + esc(S('rpt_noqdata')) + '</p>';
+                qdEl.innerHTML = '<p class="pe-rpt-nodata">' + esc(lang('rpt_noqdata')) + '</p>';
             }
         }
 
@@ -513,7 +512,7 @@ maxPct = Math.max.apply(null, qVals);
                 (a.slidetimes || []).forEach(function(st) {
                     var k = st.slideidx;
                     if (!slideMap[k]) {
- slideMap[k] = {title: st.slidetitle || S('rpt_slidenum', k + 1), times: []};
+ slideMap[k] = {title: st.slidetitle || lang('rpt_slidenum', k + 1), times: []};
 }
                     if (st.timesecs > 0) {
  slideMap[k].times.push(st.timesecs);
@@ -532,9 +531,9 @@ maxPct = Math.max.apply(null, qVals);
  return a + b;
 }) / arr.length) : 0;
 });
-                renderBarChart(stEl, sLabels, sVals, {title: S('rpt_avgslidetime'), unit: 's', color: '#10b981'});
+                renderBarChart(stEl, sLabels, sVals, {title: lang('rpt_avgslidetime'), unit: 's', color: '#10b981'});
             } else {
-                stEl.innerHTML = '<p class="pe-rpt-nodata">' + esc(S('rpt_noslidetimes')) + '</p>';
+                stEl.innerHTML = '<p class="pe-rpt-nodata">' + esc(lang('rpt_noslidetimes')) + '</p>';
             }
         }
 
@@ -557,7 +556,7 @@ maxPct = Math.max.apply(null, qVals);
             }).sort(function(a, b) {
  return b.best - a.best;
 });
-            var th = '<div class="pe-rpt-chart-title">' + esc(S('rpt_leaderboard')) + '</div><div class="pe-rpt-table-wrap"><table class="pe-rpt-table"><thead><tr><th>' + esc(S('rpt_student')) + '</th><th>' + esc(S('rpt_attempts')) + '</th><th>' + esc(S('rpt_best')) + '</th><th>' + esc(S('rpt_average')) + '</th><th>' + esc(S('rpt_avgtime')) + '</th></tr></thead><tbody>';
+            var th = '<div class="pe-rpt-chart-title">' + esc(lang('rpt_leaderboard')) + '</div><div class="pe-rpt-table-wrap"><table class="pe-rpt-table"><thead><tr><th>' + esc(lang('rpt_student')) + '</th><th>' + esc(lang('rpt_attempts')) + '</th><th>' + esc(lang('rpt_best')) + '</th><th>' + esc(lang('rpt_average')) + '</th><th>' + esc(lang('rpt_avgtime')) + '</th></tr></thead><tbody>';
             var tb = rows.map(function(r, i) {
                 // eslint-disable-next-line no-nested-ternary
                 var cls = r.best >= 80 ? 'pe-rpt-score--good' : r.best >= 60 ? 'pe-rpt-score--ok' : 'pe-rpt-score--low';
@@ -574,7 +573,7 @@ maxPct = Math.max.apply(null, qVals);
         var exportBtn = document.getElementById('pe-rpt-export-class');
         if (exportBtn) {
             exportBtn.addEventListener('click', function() {
-                var csvRows = [[S('rpt_student'), S('rpt_date'), S('rpt_csvscore'), S('rpt_csvtime'), S('rpt_route'), S('rpt_slides'), S('rpt_questions')]];
+                var csvRows = [[lang('rpt_student'), lang('rpt_date'), lang('rpt_csvscore'), lang('rpt_csvtime'), lang('rpt_route'), lang('rpt_slides'), lang('rpt_questions')]];
                 attempts.forEach(function(a) {
                     csvRows.push([a.firstname + ' ' + a.lastname, fmtDateTime(a.timecreated), a.score, a.timetaken, a.route, a.slidecount, a.questioncount]);
                 });
@@ -612,7 +611,7 @@ maxPct = Math.max.apply(null, qVals);
         var detailEl = document.getElementById('pe-rpt-student-detail');
         if (!mine.length) {
             if (detailEl) {
- detailEl.innerHTML = '<p class="pe-rpt-nodata">' + esc(S('rpt_noattemptsstudent')) + '</p>';
+ detailEl.innerHTML = '<p class="pe-rpt-nodata">' + esc(lang('rpt_noattemptsstudent')) + '</p>';
 }
             return;
         }
@@ -632,7 +631,7 @@ maxPct = Math.max.apply(null, qVals);
                 mine.map(function(a) {
  return a.score;
 }),
-                {title: S('rpt_trendstudent'), color: '#3b82f6'});
+                {title: lang('rpt_trendstudent'), color: '#3b82f6'});
         }
 
         // Slide times — latest attempt
@@ -641,13 +640,13 @@ maxPct = Math.max.apply(null, qVals);
             var sts = latest.slidetimes || [];
             if (sts.length) {
                 var stLabels = sts.map(function(s) {
- var t = s.slidetitle || S('rpt_slidenum', s.slideidx + 1); return t.length > 34 ? t.slice(0, 33) + '\u2026' : t;
+ var t = s.slidetitle || lang('rpt_slidenum', s.slideidx + 1); return t.length > 34 ? t.slice(0, 33) + '\u2026' : t;
 });
                 var stVals = sts.map(function(s) {
  return s.timesecs || 0;
 });
                 renderHorizBar(stEl, stLabels, stVals, {
-                    title: S('rpt_slidetimelatest'),
+                    title: lang('rpt_slidetimelatest'),
                     unit: 's',
                     max: Math.max.apply(null, stVals.concat([30])),
                     colorFn: function(v) {
@@ -656,7 +655,7 @@ maxPct = Math.max.apply(null, qVals);
 }
                 });
             } else {
-                stEl.innerHTML = '<p class="pe-rpt-nodata">' + esc(S('rpt_noslidetimesold')) + '</p>';
+                stEl.innerHTML = '<p class="pe-rpt-nodata">' + esc(lang('rpt_noslidetimesold')) + '</p>';
             }
         }
 
@@ -668,17 +667,17 @@ maxPct = Math.max.apply(null, qVals);
                 var correct = answers.filter(function(a) {
  return a.iscorrect;
 }).length;
-                var html = '<div class="pe-rpt-chart-title">' + esc(S('rpt_qalatest', {score: latest.score, correct: correct, total: answers.length})) + '</div>';
+                var html = '<div class="pe-rpt-chart-title">' + esc(lang('rpt_qalatest', {score: latest.score, correct: correct, total: answers.length})) + '</div>';
                 html += '<div class="pe-rpt-qa-list">';
                 answers.forEach(function(a, i) {
                     var ok = a.iscorrect;
                     var L = ['A', 'B', 'C', 'D'];
                     html += '<div class="pe-rpt-qa-item pe-rpt-qa-item--' + (ok ? 'correct' : 'incorrect') + '">';
                     html += '<div class="pe-rpt-qa-icon">' + (ok ? '\u2713' : '\u2717') + '</div>';
-                    html += '<div class="pe-rpt-qa-body"><div class="pe-rpt-qa-qtext">' + esc(S('rpt_qnum', i + 1)) + ': ' + esc(a.qtext || '') + '</div>';
+                    html += '<div class="pe-rpt-qa-body"><div class="pe-rpt-qa-qtext">' + esc(lang('rpt_qnum', i + 1)) + ': ' + esc(a.qtext || '') + '</div>';
                     html += '<div class="pe-rpt-qa-ans pe-rpt-qa-ans--' + (ok ? 'correct' : 'incorrect') + '">';
-                    html += esc(ok ? S('rpt_answeredcorrect', L[a.selectedidx] || '?')
-                               : S('rpt_answeredwrong', {chosen: L[a.selectedidx] || '?', correct: L[a.correctidx] || '?'}));
+                    html += esc(ok ? lang('rpt_answeredcorrect', L[a.selectedidx] || '?')
+                               : lang('rpt_answeredwrong', {chosen: L[a.selectedidx] || '?', correct: L[a.correctidx] || '?'}));
                     html += '</div></div></div>';
                 });
                 html += '</div>';
@@ -691,7 +690,7 @@ maxPct = Math.max.apply(null, qVals);
         // All attempts table
         var attEl = document.getElementById('pe-rpt-attempts-table');
         if (attEl) {
-            var html2 = '<div class="pe-rpt-chart-title">' + esc(S('rpt_allattempts', mine.length)) + '</div><div class="pe-rpt-table-wrap"><table class="pe-rpt-table"><thead><tr><th>#</th><th>' + esc(S('rpt_date')) + '</th><th>' + esc(S('rpt_score')) + '</th><th>' + esc(S('rpt_timetaken')) + '</th><th>' + esc(S('rpt_route')) + '</th></tr></thead><tbody>';
+            var html2 = '<div class="pe-rpt-chart-title">' + esc(lang('rpt_allattempts', mine.length)) + '</div><div class="pe-rpt-table-wrap"><table class="pe-rpt-table"><thead><tr><th>#</th><th>' + esc(lang('rpt_date')) + '</th><th>' + esc(lang('rpt_score')) + '</th><th>' + esc(lang('rpt_timetaken')) + '</th><th>' + esc(lang('rpt_route')) + '</th></tr></thead><tbody>';
             mine.slice().reverse().forEach(function(a, i) {
                 var sc = a.score,
 // eslint-disable-next-line no-nested-ternary
@@ -710,19 +709,19 @@ cls = sc >= 80 ? 'pe-rpt-score--good' : sc >= 60 ? 'pe-rpt-score--ok' : 'pe-rpt-
         if (exportBtn) {
             exportBtn.onclick = null;
             exportBtn.addEventListener('click', function() {
-                var csvRows = [[S('rpt_date'), S('rpt_csvscore'), S('rpt_csvtime'), S('rpt_route'), S('rpt_slides'), S('rpt_questions')]];
+                var csvRows = [[lang('rpt_date'), lang('rpt_csvscore'), lang('rpt_csvtime'), lang('rpt_route'), lang('rpt_slides'), lang('rpt_questions')]];
                 mine.forEach(function(a) {
                     csvRows.push([fmtDateTime(a.timecreated), a.score, a.timetaken, a.route, a.slidecount, a.questioncount]);
                     if ((a.slidetimes || []).length) {
-                        csvRows.push(['--- ' + S('rpt_csvslidetimes') + ' ---', '', '', '', '', '']);
+                        csvRows.push(['--- ' + lang('rpt_csvslidetimes') + ' ---', '', '', '', '', '']);
                         a.slidetimes.forEach(function(st) {
  csvRows.push(['', st.slidetitle || ('Slide ' + (st.slideidx + 1)), st.timesecs + 's', '', '', '']);
 });
                     }
                     if ((a.answers || []).length) {
-                        csvRows.push(['--- ' + S('rpt_csvqa') + ' ---', '', '', '', '', '']);
+                        csvRows.push(['--- ' + lang('rpt_csvqa') + ' ---', '', '', '', '', '']);
                         a.answers.forEach(function(ans) {
- csvRows.push(['', ans.qtext || '', ans.iscorrect ? S('rpt_correct') : S('rpt_incorrect'), '', '', '']);
+ csvRows.push(['', ans.qtext || '', ans.iscorrect ? lang('rpt_correct') : lang('rpt_incorrect'), '', '', '']);
 });
                     }
                 });
@@ -735,9 +734,9 @@ cls = sc >= 80 ? 'pe-rpt-score--good' : sc >= 60 ? 'pe-rpt-score--ok' : 'pe-rpt-
     // ── AJAX ─────────────────────────────────────────────────────────────────
     /**
      *
-     * @param {*} callback
+     * @param {*} handler
      */
-    function fetchData(callback) {
+    function fetchData(handler) {
         Ajax.call([{
             methodname: 'mod_productexplainer_get_report_data',
             args: {cmid: parseInt(cfg.cmid, 10), data: '{}'},
@@ -746,13 +745,13 @@ cls = sc >= 80 ? 'pe-rpt-score--good' : sc >= 60 ? 'pe-rpt-score--ok' : 'pe-rpt-
             try {
                 data = JSON.parse(response.json);
             } catch (e) {
-                callback(e.message);
+                handler(e.message);
                 return null;
             }
-            callback(null, data);
+            handler(null, data);
             return null;
         }).catch(function(ex) {
-            callback((ex && ex.message) || S('rpt_unknownerror'));
+            handler((ex && ex.message) || lang('rpt_unknownerror'));
         });
     }
 
@@ -795,7 +794,7 @@ cls = sc >= 80 ? 'pe-rpt-score--good' : sc >= 60 ? 'pe-rpt-score--ok' : 'pe-rpt-
             var sortedIds = Object.keys(users).sort(function(a, b) {
                 return (users[a].lastname + users[a].firstname).localeCompare(users[b].lastname + users[b].firstname);
             });
-            sel.innerHTML = '<option value="">' + esc(S('rpt_selectstudentopt')) + '</option>' + sortedIds.map(function(uid) {
+            sel.innerHTML = '<option value="">' + esc(lang('rpt_selectstudentopt')) + '</option>' + sortedIds.map(function(uid) {
                 return '<option value="' + uid + '">' + esc(users[uid].firstname + ' ' + users[uid].lastname) + '</option>';
             }).join('');
             sel.addEventListener('change', function() {
@@ -803,7 +802,7 @@ cls = sc >= 80 ? 'pe-rpt-score--good' : sc >= 60 ? 'pe-rpt-score--ok' : 'pe-rpt-
                 if (!uid) {
                     var detailEl = document.getElementById('pe-rpt-student-detail');
                     if (detailEl) {
- detailEl.innerHTML = '<p class="pe-rpt-nodata">' + esc(S('rpt_selectstudenthint')) + '</p>';
+ detailEl.innerHTML = '<p class="pe-rpt-nodata">' + esc(lang('rpt_selectstudenthint')) + '</p>';
 }
                     ['pe-rpt-score-trend', 'pe-rpt-student-slide-times', 'pe-rpt-qa-detail', 'pe-rpt-attempts-table', 'pe-rpt-student-export-row'].forEach(function(id) {
                         var el = document.getElementById(id); if (el) {
@@ -848,7 +847,7 @@ cls = sc >= 80 ? 'pe-rpt-score--good' : sc >= 60 ? 'pe-rpt-score--ok' : 'pe-rpt-
         fetchData(function(err, data) {
             if (err || !data || !data.success) {
                 if (loadingEl) {
- loadingEl.innerHTML = '<p class="pe-rpt-error">' + esc(S('rpt_loaderror', err || (data && data.error) || S('rpt_unknownerror'))) + '</p>';
+ loadingEl.innerHTML = '<p class="pe-rpt-error">' + esc(lang('rpt_loaderror', err || (data && data.error) || lang('rpt_unknownerror'))) + '</p>';
 }
                 return;
             }
