@@ -16,10 +16,6 @@
 
 namespace mod_productexplainer\local;
 
-defined('MOODLE_INTERNAL') || die();
-
-require_once(__DIR__ . '/narration.php');
-
 /**
  * Renders the generated slide and quiz content of an activity as downloadable text.
  *

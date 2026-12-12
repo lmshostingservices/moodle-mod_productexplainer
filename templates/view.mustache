@@ -1,0 +1,58 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_productexplainer/view
+
+    Activity page: the container that mod_productexplainer/player fills with the
+    slide editor or player, and the teacher's edit, report and download links.
+
+    Context variables required for this template:
+    * cmid - course module id
+    * showeditbar - whether to show the teacher bar
+    * showeditlinks - whether to show the edit and report links
+    * editurl - address of the slide editor
+    * reporturl - address of the report
+    * exports - list of {url, label} content downloads
+
+    Example context (json):
+    {
+        "cmid": 12,
+        "showeditbar": true,
+        "showeditlinks": true,
+        "editurl": "https://example.com/mod/productexplainer/view.php?id=12&edit=1",
+        "reporturl": "https://example.com/mod/productexplainer/report.php?id=12",
+        "exports": [{"url": "https://example.com/mod/productexplainer/export.php?id=12&format=txt", "label": "Plain text (.txt)"}]
+    }
+}}
+<div id="pe-app" class="pe-app" data-cmid="{{cmid}}">
+    <div id="pe-loading" class="pe-loading">
+        <div class="pe-spinner"></div>
+        <p>{{#str}} loading, mod_productexplainer {{/str}}</p>
+    </div>
+</div>
+{{#showeditbar}}
+<div class="pe-edit-bar">
+    {{#showeditlinks}}
+    <a href="{{editurl}}" class="btn btn-secondary btn-sm">{{#str}} editslides, mod_productexplainer {{/str}}</a>
+    <a href="{{reporturl}}" class="btn btn-primary btn-sm">{{#str}} viewreports, mod_productexplainer {{/str}}</a>
+    {{/showeditlinks}}
+    <span class="pe-export-label">{{#str}} exportcontentlabel, mod_productexplainer {{/str}}</span>
+    {{#exports}}
+    <a href="{{url}}" class="btn btn-outline-secondary btn-sm">{{label}}</a>
+    {{/exports}}
+</div>
+{{/showeditbar}}

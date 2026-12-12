@@ -1,0 +1,93 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_productexplainer/report
+
+    Teacher analytics report page. The charts and tables are filled in by
+    mod_productexplainer/report once the attempt data has loaded.
+
+    Context variables required for this template:
+    * title - page heading, naming the activity
+    * backurl - address of the activity page
+
+    Example context (json):
+    {
+        "title": "Analytics: Fire safety basics",
+        "backurl": "https://example.com/mod/productexplainer/view.php?id=1"
+    }
+}}
+<div class="pe-report">
+    <div class="pe-rpt-header">
+        <div>
+            <h2 class="pe-rpt-title">{{title}}</h2>
+            <p class="pe-rpt-subtitle">{{#str}} rpt_subtitle, mod_productexplainer {{/str}}</p>
+        </div>
+        <a href="{{backurl}}" class="btn btn-secondary btn-sm">{{#str}} rpt_back, mod_productexplainer {{/str}}</a>
+    </div>
+
+    <div id="pe-rpt-loading" class="pe-rpt-loading">
+        <div class="pe-rpt-spinner-lg"></div>
+        <p>{{#str}} rpt_loading, mod_productexplainer {{/str}}</p>
+    </div>
+
+    <div id="pe-rpt-content" style="display: none;">
+        <div class="pe-rpt-tabs" role="tablist">
+            <button type="button" class="pe-rpt-tab pe-rpt-tab--active" data-tab="class" role="tab">{{#str}} rpt_tabclass, mod_productexplainer {{/str}}</button>
+            <button type="button" class="pe-rpt-tab" data-tab="student" role="tab">{{#str}} rpt_tabstudent, mod_productexplainer {{/str}}</button>
+        </div>
+
+        <div class="pe-rpt-panel" id="pe-rpt-panel-class">
+            <div id="pe-rpt-kpis"></div>
+            <div class="pe-rpt-charts-row">
+                <div class="pe-rpt-chart-card" style="flex: 2 1 380px;" id="pe-rpt-score-dist"></div>
+                <div class="pe-rpt-chart-card" style="flex: 1 1 220px;" id="pe-rpt-avg-donut"></div>
+            </div>
+            <div class="pe-rpt-chart-card" id="pe-rpt-timeline">
+                <p class="pe-rpt-nodata">{{#str}} rpt_loading, mod_productexplainer {{/str}}</p>
+            </div>
+            <div class="pe-rpt-chart-card" id="pe-rpt-q-difficulty">
+                <p class="pe-rpt-nodata">{{#str}} rpt_loading, mod_productexplainer {{/str}}</p>
+            </div>
+            <div class="pe-rpt-chart-card" id="pe-rpt-avg-slide-time">
+                <p class="pe-rpt-nodata">{{#str}} rpt_loading, mod_productexplainer {{/str}}</p>
+            </div>
+            <div class="pe-rpt-chart-card" id="pe-rpt-student-table">
+                <p class="pe-rpt-nodata">{{#str}} rpt_loading, mod_productexplainer {{/str}}</p>
+            </div>
+            <div class="pe-rpt-export-row">
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="pe-rpt-export-class">{{#str}} rpt_exportclass, mod_productexplainer {{/str}}</button>
+            </div>
+        </div>
+
+        <div class="pe-rpt-panel pe-rpt-panel--hidden" id="pe-rpt-panel-student">
+            <div class="pe-rpt-selector">
+                <label for="pe-rpt-student-sel">{{#str}} rpt_selectstudent, mod_productexplainer {{/str}}</label>
+                <select id="pe-rpt-student-sel"><option value="">{{#str}} rpt_loading, mod_productexplainer {{/str}}</option></select>
+            </div>
+            <div id="pe-rpt-student-detail">
+                <p class="pe-rpt-nodata">{{#str}} rpt_selectstudenthint, mod_productexplainer {{/str}}</p>
+            </div>
+            <div class="pe-rpt-chart-card" id="pe-rpt-score-trend" style="display: none;"></div>
+            <div class="pe-rpt-chart-card" id="pe-rpt-student-slide-times" style="display: none;"></div>
+            <div class="pe-rpt-chart-card" id="pe-rpt-qa-detail" style="display: none;"></div>
+            <div class="pe-rpt-chart-card" id="pe-rpt-attempts-table" style="display: none;"></div>
+            <div class="pe-rpt-export-row" id="pe-rpt-student-export-row" style="display: none;">
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="pe-rpt-export-student">{{#str}} rpt_exportstudent, mod_productexplainer {{/str}}</button>
+            </div>
+        </div>
+    </div>
+</div>

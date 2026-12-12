@@ -1,8 +1,28 @@
-// AMD module for mod_productexplainer
-// MUST remain in AMD define() format for Moodle 4.x compatibility.
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle. If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Slide editor and player for AI Slide Flow.
+ *
+ * @module     mod_productexplainer/player
+ * @copyright  2026 LMS Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 /* eslint-disable max-len -- long inline SVG and HTML template strings are kept verbatim. */
 /* jshint ignore:start */
-define('mod_productexplainer/player', ['mod_productexplainer/narration'], function(narration) {
+define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/ajax'], function(narration, Ajax) {
     'use strict';
 
     // ── Inline SVG icons ────────────────────────────────────────────────────────
@@ -4631,42 +4651,35 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration'], functi
     }
 
     /**
+     * Call one of the plugin's external functions through core/ajax.
      *
-     * @param {*} url
-     * @param {*} queryParams
-     * @param {*} body
-     * @param {*} onSuccess
-     * @param {*} onError
+     * The function is named after queryParams.action (mod_productexplainer_<action>). Its
+     * reply is the action's JSON object, handed to onSuccess unchanged; a Moodle exception
+     * (no permission, expired session) goes to onError with its message.
+     *
+     * @param {string} url unused, kept so the existing call sites stay readable
+     * @param {Object} queryParams action and cmid
+     * @param {string} body request data as a JSON string
+     * @param {Function} onSuccess called with the decoded reply
+     * @param {Function} onError called with an error message
      */
     function ajaxPost(url, queryParams, body, onSuccess, onError) {
-        var qs = Object.keys(queryParams).map(function(k) {
-            return encodeURIComponent(k) + '=' + encodeURIComponent(queryParams[k]);
-        }).join('&');
-        var fullUrl = url + (url.indexOf('?') === -1 ? '?' : '&') + qs;
-
-        var xhr = new XMLHttpRequest();
-        xhr.open('POST', fullUrl, true);
-        xhr.timeout = 190000;
-        xhr.setRequestHeader('Content-Type', 'application/json');
-        xhr.onload = function() {
-            if (xhr.status >= 200 && xhr.status < 300) {
-                try {
-                    var data = JSON.parse(xhr.responseText);
-                    onSuccess(data);
-                } catch (e) {
- onError('Invalid JSON response');
-}
-            } else {
-                onError('HTTP ' + xhr.status);
+        Ajax.call([{
+            methodname: 'mod_productexplainer_' + queryParams.action,
+            args: {cmid: parseInt(queryParams.cmid, 10), data: body || '{}'},
+        }])[0].then(function(response) {
+            var data;
+            try {
+                data = JSON.parse(response.json);
+            } catch (e) {
+                onError('Invalid JSON response');
+                return null;
             }
-        };
-        xhr.onerror = function() {
- onError('Network error');
-};
-        xhr.ontimeout = function() {
- onError('Request timed out; the service outcome is unknown');
-};
-        xhr.send(body || null);
+            onSuccess(data);
+            return null;
+        }).catch(function(ex) {
+            onError((ex && (ex.message || ex.error)) || 'Network error');
+        });
     }
 
     /**
@@ -5783,13 +5796,48 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration'], functi
         var dlBtn = document.getElementById('pe-cert-download-btn');
         if (dlBtn) {
  dlBtn.addEventListener('click', function() {
-            overlay.classList.add('pe-cert-printing');
-            window.print();
-            overlay.classList.remove('pe-cert-printing');
+            printCertificate(overlay);
         });
 }
 
         certificateShown = true;
+    }
+
+    /**
+     * Print the certificate only. The print rules in styles.css apply only while the
+     * pe-printing class is on <html> and <body>, so printing any other page is unaffected.
+     *
+     * @param {HTMLElement} overlay the certificate overlay
+     */
+    function printCertificate(overlay) {
+        var root = document.documentElement;
+        var pagestyle = document.createElement('style');
+        pagestyle.id = 'pe-cert-page-style';
+        pagestyle.textContent = '@page { size: landscape; margin: 0; }';
+        var done = false;
+        var cleanup = function() {
+            if (done) {
+                return;
+            }
+            done = true;
+            root.classList.remove('pe-printing');
+            document.body.classList.remove('pe-printing');
+            overlay.classList.remove('pe-cert-printing');
+            if (pagestyle.parentNode) {
+                pagestyle.parentNode.removeChild(pagestyle);
+            }
+            window.removeEventListener('afterprint', cleanup);
+        };
+        document.head.appendChild(pagestyle);
+        root.classList.add('pe-printing');
+        document.body.classList.add('pe-printing');
+        overlay.classList.add('pe-cert-printing');
+        window.addEventListener('afterprint', cleanup);
+        window.print();
+        // Browsers whose print() returns before the dialog closes still fire afterprint.
+        if (!('onafterprint' in window)) {
+            cleanup();
+        }
     }
 
     return {init: init};

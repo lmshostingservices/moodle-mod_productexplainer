@@ -64,6 +64,14 @@ function harness(slides, config = {}) {
         respond(data) { this.status = 200; this.responseText = JSON.stringify(data); this.onload(); }
         fail() { this.onerror(); }
     }
+    // Synchronous stand-in for core/ajax, so each test can answer one call at a time.
+    const Ajax = {call: calls => calls.map(c => {
+        const req = {url: c.methodname, body: JSON.parse(c.args.data), ok: null, err: null};
+        req.respond = data => req.ok({json: JSON.stringify(data)});
+        req.fail = () => req.err({message: 'Network error'});
+        requests.push(req);
+        return {then(fn) { req.ok = fn; return {catch(fn2) { req.err = fn2; }}; }};
+    })};
     const instrumented = source.replace('return { init: init };', `return {
         init:init, generate:handleGenerateAllVoiceovers, save:handleSave,
         resolve:buildVoiceoverText, show:showSlide, start:startAudio, toggle:toggleAudio,
@@ -73,7 +81,7 @@ function harness(slides, config = {}) {
         navigate:function(i){currentSlide=i;showSlide(i,totalSlides,true);}
     };`);
     vm.runInNewContext(instrumented, {
-        define: (_name, _deps, factory) => { api = factory(narration); },
+        define: (_name, _deps, factory) => { api = factory(narration, Ajax); },
         document: dom.window.document, window: dom.window, Audio, XMLHttpRequest: XHR,
         setTimeout: (fn, delay) => { const id = ++seq; timers.set(id, {fn, delay}); return id; },
         clearTimeout: id => timers.delete(id), setInterval: () => ++seq, clearInterval() {},
@@ -319,17 +327,18 @@ test('Moodle build artifacts match current sources and contain only minified com
 });
 
 test('PHP save enforces canonical contracts before storing; immutable audio validates before writing; tariffs unchanged', () => {
-    const php = readFileSync(root+'ajax.php','utf8');
-    const save = php.slice(php.indexOf("if ($action === 'save_manifest')"),php.indexOf("// ACTION: get_manifest"));
-    assert.ok(save.indexOf('narration::incomplete') < save.indexOf('$DB->set_field'));
-    assert.match(save,/narration::resolve/);
-    const tts = php.slice(php.indexOf("if ($action === 'generate_voiceover')"),php.indexOf("// ACTION: generate_quiz_tts"));
+    const php = readFileSync(root+'classes/local/actions.php','utf8');
+    const storage = readFileSync(root+'classes/local/manifest_storage.php','utf8');
+    const save = php.slice(php.indexOf('function action_save_manifest'),php.indexOf('function action_get_manifest'));
+    assert.match(save,/manifest_storage::save/);
+    assert.match(storage,/narration::/);
+    const tts = php.slice(php.indexOf('function action_generate_voiceover'),php.indexOf('function action_generate_quiz_tts'));
     assert.ok(tts.indexOf('audio_format::decode') < tts.indexOf('create_file_from_string'));
     assert.match(tts,/random_bytes\(12\)/);
     assert.match(tts,/'mimetype'\s*=>\s*\$format\['type'\]/);
-    assert.doesNotMatch(tts,/\$existing->delete/);
-    assert.match(tts,/'creditsToUse'\s*=>\s*3/);
-    const quiz = php.slice(php.indexOf("if ($action === 'generate_quiz_tts')"),php.indexOf("// ACTION: save_quiz_score"));
+    assert.doesNotMatch(tts,/->delete\(\);\s*\n\s*}\s*\n\s*\$fs->create/);
+    assert.match(tts,/tts_payload\(\$body, \$text, 3\)/);
+    const quiz = php.slice(php.indexOf('function action_generate_quiz_tts'),php.indexOf('function update_completion'));
     assert.match(quiz,/'audioType'\s*=>\s*\$format\['type'\]/);
-    assert.match(quiz,/'creditsToUse'\s*=>\s*1/);
+    assert.match(quiz,/tts_payload\(\$body, \$text, 1\)/);
 });

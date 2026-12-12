@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.3.0] - 2026-12-12
+
+Fixes from the Moodle Marketplace review (MMRT-358). Sites on 1.2.x only need to upgrade; nothing changes in existing decks, attempts or reports.
+
+### Fixed
+- Printing any page of the site no longer gives a blank page. The certificate's print rules now apply only while a certificate is being printed (the `pe-printing` class), and its landscape page setting is added only for that print.
+- Slide pictures and narration can only be downloaded by people who can open the activity in its course. A file request now checks course access, the view capability and that the file belongs to the activity.
+- Generating slides, uploading documents and images, saving, voiceover, quiz results, completion by quiz score and the analytics report work again. The request handler stopped before Moodle loaded and answered every request with nothing.
+
+### Changed
+- The editor, player and report talk to Moodle through web services (`db/services.php`, `classes/external`) called with `core/ajax`, so Moodle checks the session key, the context and the capability on every call. Only the slide image upload, which sends a file, still posts to `ajax.php`.
+- Calls to the LMS Labs service use Moodle's curl class, so the site's proxy and HTTP security settings apply.
+- Server messages, the report page and the report's charts, tables and CSV headings use Moodle language strings. The activity page and report page are Mustache templates.
+- Moodle's own stylesheet loading is used on every page; the duplicate stylesheet links are gone.
+- The site's API key is no longer sent to the browser on the activity page; the browser never used it.
+- Extracting a document's text and reading the report now need the manage capability, like the other editor actions.
+- Needs Moodle 4.2 or later (the web service classes). Tested on Moodle 4.5, 5.2 and 5.3.
+
 ## [1.2.3] - 2026-12-08
 
 ### Changed

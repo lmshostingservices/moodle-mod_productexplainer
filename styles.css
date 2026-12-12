@@ -5586,15 +5586,18 @@
 }
 
 /* ── Print / PDF — SINGLE PAGE FIX ───────────────────────────────────────── */
+/* Every print rule is behind the pe-printing class, which player.js adds to <html> and
+   <body> only while a certificate is being printed, so printing any other page of the
+   site is unaffected. The landscape @page rule is injected by player.js for the same time. */
 @media print {
     /* display:none removes elements from layout — prevents extra print pages */
-    body > *:not(#pe-cert-overlay) {
+    body.pe-printing > *:not(#pe-cert-overlay) {
         /* stylelint-disable-next-line declaration-no-important */
         display: none !important;
     }
     /* Prevent any overflow from spilling into additional pages */
-    html,
-    body {
+    html.pe-printing,
+    body.pe-printing {
         /* stylelint-disable-next-line declaration-no-important */
         height: 100% !important;
         /* stylelint-disable-next-line declaration-no-important */
@@ -5606,7 +5609,7 @@
         /* stylelint-disable-next-line declaration-no-important */
         background: #fff !important;
     }
-    #pe-cert-overlay {
+    body.pe-printing #pe-cert-overlay {
         /* stylelint-disable-next-line declaration-no-important */
         position: fixed !important;
         /* stylelint-disable-next-line declaration-no-important */
@@ -5626,13 +5629,13 @@
         /* stylelint-disable-next-line declaration-no-important */
         z-index: 9999 !important;
     }
-    .pe-cert-backdrop,
-    .pe-cert-close-btn,
-    .pe-cert-footer-actions {
+    body.pe-printing .pe-cert-backdrop,
+    body.pe-printing .pe-cert-close-btn,
+    body.pe-printing .pe-cert-footer-actions {
         /* stylelint-disable-next-line declaration-no-important */
         display: none !important;
     }
-    .pe-cert-modal {
+    body.pe-printing .pe-cert-modal {
         /* stylelint-disable-next-line declaration-no-important */
         width: 100% !important;
         /* stylelint-disable-next-line declaration-no-important */
@@ -5642,7 +5645,7 @@
         /* stylelint-disable-next-line declaration-no-important */
         box-sizing: border-box !important;
     }
-    .pe-cert-card {
+    body.pe-printing .pe-cert-card {
         /* stylelint-disable-next-line declaration-no-important */
         box-shadow: none !important;
         /* stylelint-disable-next-line declaration-no-important */
@@ -5653,25 +5656,20 @@
         -webkit-print-color-adjust: exact !important;
     }
     /* Force every coloured element to print in colour */
-    .pe-cert-bg-pattern,
-    .pe-cert-top-band,
-    .pe-cert-bottom-band,
-    .pe-cert-frame,
-    .pe-cert-of-completion,
-    .pe-cert-logo-text,
-    .pe-cert-seal,
-    .pe-cert-divider,
-    .pe-cert-cpd-badge,
-    .pe-cert-download-btn {
+    body.pe-printing .pe-cert-bg-pattern,
+    body.pe-printing .pe-cert-top-band,
+    body.pe-printing .pe-cert-bottom-band,
+    body.pe-printing .pe-cert-frame,
+    body.pe-printing .pe-cert-of-completion,
+    body.pe-printing .pe-cert-logo-text,
+    body.pe-printing .pe-cert-seal,
+    body.pe-printing .pe-cert-divider,
+    body.pe-printing .pe-cert-cpd-badge,
+    body.pe-printing .pe-cert-download-btn {
         /* stylelint-disable-next-line declaration-no-important */
         print-color-adjust: exact !important;
         /* stylelint-disable-next-line declaration-no-important */
         -webkit-print-color-adjust: exact !important;
-    }
-    @page {
-        size: landscape;
-        /* stylelint-disable-next-line csstree/validator */
-        margin: 0;
     }
 }
 

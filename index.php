@@ -35,13 +35,6 @@ $PAGE->set_url('/mod/productexplainer/index.php', ['id' => $id]);
 $PAGE->set_title($course->shortname . ': ' . get_string('modulenameplural', 'productexplainer'));
 $PAGE->set_heading($course->fullname);
 
-// The plugin stylesheet is not loaded automatically on this page, and the bulk export
-// block below uses the plugin's own classes.
-$PAGE->requires->css(new moodle_url(
-    '/mod/productexplainer/styles.css',
-    ['ver' => get_config('mod_productexplainer', 'version')]
-));
-
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('modulenameplural', 'productexplainer'));
 
