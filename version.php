@@ -26,8 +26,8 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version   = 2026121200;
+$plugin->version   = 2026122100;
 $plugin->requires  = 2023042400;      // Moodle 4.2, for the core_external web service classes.
 $plugin->component = 'mod_productexplainer';
 $plugin->maturity  = MATURITY_STABLE;
-$plugin->release   = '1.3.0';
+$plugin->release   = '1.4.0';

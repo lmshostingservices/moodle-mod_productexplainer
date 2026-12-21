@@ -104,6 +104,7 @@ $PAGE->requires->js_call_amd('mod_productexplainer/player', 'init', [[
     'cpdPoints'            => (int)($pe->cpdpoints ?? 0),
     'certificatePdf'       => (bool)(int)($pe->certificatepdf ?? 1),
     'studentName'          => fullname($USER),
+    'issuedDate'           => userdate(time(), get_string('strftimedate', 'langconfig')),
     'activityName'         => format_string($pe->name),
     'siteName'             => format_string($SITE->fullname),
     'siteLogoUrl'          => (function () use ($OUTPUT, $pe) {

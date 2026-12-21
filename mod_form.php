@@ -34,6 +34,16 @@ require_once($CFG->dirroot . '/course/moodleform_mod.php');
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class mod_productexplainer_mod_form extends moodleform_mod {
+    /** @var string[] Content and voice language codes offered to teachers. */
+    private const VOICE_LANGUAGES = [
+        'ar-XA', 'bn-IN', 'bg-BG', 'yue-HK', 'ca-ES', 'hr-HR', 'cs-CZ', 'da-DK', 'nl-BE', 'nl-NL', 'en-AU',
+        'en-GB', 'en-IN', 'en-US', 'et-EE', 'fil-PH', 'fi-FI', 'fr-CA', 'fr-FR', 'de-DE', 'el-GR', 'gu-IN',
+        'he-IL', 'hi-IN', 'hu-HU', 'is-IS', 'id-ID', 'it-IT', 'ja-JP', 'kn-IN', 'ko-KR', 'lv-LV', 'lt-LT',
+        'ms-MY', 'ml-IN', 'cmn-CN', 'cmn-TW', 'mr-IN', 'nb-NO', 'pl-PL', 'pt-BR', 'pt-PT', 'pa-IN', 'ro-RO',
+        'ru-RU', 'sr-RS', 'sk-SK', 'sl-SI', 'es-ES', 'es-US', 'sw-KE', 'sv-SE', 'ta-IN', 'te-IN', 'th-TH',
+        'tr-TR', 'uk-UA', 'ur-IN', 'vi-VN',
+    ];
+
     /**
      * Definition.
      */
@@ -51,29 +61,28 @@ class mod_productexplainer_mod_form extends moodleform_mod {
         $this->standard_intro_elements();
 
         // Credit cost info — always visible so teachers know before configuring.
+        $td = 'padding:4px 12px 4px 0;font-weight:600;';
         $credithtml  = '<div style="padding:12px 14px;background:#f0fdf4;border:1px solid ' .
             '#22c55e;border-radius:8px;margin:4px 0 8px;">';
-        $credithtml .= '<strong style="color:#15803d;font-size:0.95em;">AI credit costs for this activity</strong>';
+        $credithtml .= '<strong style="color:#15803d;font-size:0.95em;">'
+            . get_string('credittable_title', 'productexplainer') . '</strong>';
         $credithtml .= '<table style="margin-top:8px;border-collapse:collapse;width:100%;font-size:0.88em;">';
-        $credithtml .= '<tr>'
-            . '<td style="padding:4px 12px 4px 0;font-weight:600;">Generate 6 training slides</td>'
-            . '<td style="padding:4px 8px 4px 0;color:#15803d;font-weight:700;white-space:nowrap;">10 credits</td>'
-            . '<td style="padding:4px 0;color:#6b7280;">Charged once per generation (re-generating replaces old slides)</td>'
-            . '</tr>';
-        $credithtml .= '<tr>'
-            . '<td style="padding:4px 12px 4px 0;font-weight:600;">AI voiceover per slide</td>'
-            . '<td style="padding:4px 8px 4px 0;color:#d97706;font-weight:700;white-space:nowrap;">3 credits</td>'
-            . '<td style="padding:4px 0;color:#6b7280;">Only if voiceover is enabled &mdash; full set of 6 slides = 18 credits</td>'
-            . '</tr>';
-        $credithtml .= '<tr>'
-            . '<td style="padding:4px 12px 4px 0;font-weight:600;">Students viewing / replaying</td>'
-            . '<td style="padding:4px 8px 4px 0;color:#6b7280;font-weight:700;">Free</td>'
-            . '<td style="padding:4px 0;color:#6b7280;">No credits charged when students view or replay</td>'
-            . '</tr>';
+        $rows = [
+            ['credittable_generate', 'credittable_generate_cost', 'credittable_generate_note', '#15803d'],
+            ['credittable_voiceover', 'credittable_voiceover_cost', 'credittable_voiceover_note', '#d97706'],
+            ['credittable_students', 'credittable_students_cost', 'credittable_students_note', '#6b7280'],
+        ];
+        foreach ($rows as [$label, $cost, $note, $colour]) {
+            $credithtml .= '<tr>'
+                . '<td style="' . $td . '">' . get_string($label, 'productexplainer') . '</td>'
+                . '<td style="padding:4px 8px 4px 0;color:' . $colour . ';font-weight:700;white-space:nowrap;">'
+                . get_string($cost, 'productexplainer') . '</td>'
+                . '<td style="padding:4px 0;color:#6b7280;">' . get_string($note, 'productexplainer') . '</td>'
+                . '</tr>';
+        }
         $credithtml .= '</table>';
         $credithtml .= '<p style="margin:8px 0 0;font-size:0.82em;color:#374151;">'
-            . 'Worst case (slides + all voiceovers): <strong>28 credits = $2.80 AUD</strong>. '
-            . 'Slides without voiceover: <strong>10 credits = $1.00 AUD</strong>.</p>';
+            . get_string('credittable_summary', 'productexplainer') . '</p>';
         $credithtml .= '</div>';
         $mform->addElement('static', 'creditinfo_always', get_string('creditcosts', 'productexplainer'), $credithtml);
 
@@ -83,81 +92,18 @@ class mod_productexplainer_mod_form extends moodleform_mod {
         $mform->addHelpButton('enablevoiceover', 'enablevoiceover', 'productexplainer');
         $mform->setDefault('enablevoiceover', 0);
 
-        $languages = [
-            'ar-XA'   => 'Arabic',
-            'bn-IN'   => 'Bengali (India)',
-            'bg-BG'   => 'Bulgarian',
-            'yue-HK'  => 'Cantonese (Hong Kong)',
-            'ca-ES'   => 'Catalan (Spain)',
-            'hr-HR'   => 'Croatian',
-            'cs-CZ'   => 'Czech',
-            'da-DK'   => 'Danish',
-            'nl-BE'   => 'Dutch (Belgium)',
-            'nl-NL'   => 'Dutch (Netherlands)',
-            'en-AU'   => 'English (Australian)',
-            'en-GB'   => 'English (British)',
-            'en-IN'   => 'English (Indian)',
-            'en-US'   => 'English (American)',
-            'et-EE'   => 'Estonian',
-            'fil-PH'  => 'Filipino (Philippines)',
-            'fi-FI'   => 'Finnish',
-            'fr-CA'   => 'French (Canadian)',
-            'fr-FR'   => 'French (France)',
-            'de-DE'   => 'German',
-            'el-GR'   => 'Greek',
-            'gu-IN'   => 'Gujarati (India)',
-            'he-IL'   => 'Hebrew',
-            'hi-IN'   => 'Hindi (India)',
-            'hu-HU'   => 'Hungarian',
-            'is-IS'   => 'Icelandic',
-            'id-ID'   => 'Indonesian',
-            'it-IT'   => 'Italian',
-            'ja-JP'   => 'Japanese',
-            'kn-IN'   => 'Kannada (India)',
-            'ko-KR'   => 'Korean',
-            'lv-LV'   => 'Latvian',
-            'lt-LT'   => 'Lithuanian',
-            'ms-MY'   => 'Malay (Malaysia)',
-            'ml-IN'   => 'Malayalam (India)',
-            'cmn-CN'  => 'Mandarin Chinese (China)',
-            'cmn-TW'  => 'Mandarin Chinese (Taiwan)',
-            'mr-IN'   => 'Marathi (India)',
-            'nb-NO'   => 'Norwegian',
-            'pl-PL'   => 'Polish',
-            'pt-BR'   => 'Portuguese (Brazil)',
-            'pt-PT'   => 'Portuguese (Portugal)',
-            'pa-IN'   => 'Punjabi (India)',
-            'ro-RO'   => 'Romanian',
-            'ru-RU'   => 'Russian',
-            'sr-RS'   => 'Serbian',
-            'sk-SK'   => 'Slovak',
-            'sl-SI'   => 'Slovenian',
-            'es-ES'   => 'Spanish (Spain)',
-            'es-US'   => 'Spanish (US)',
-            'sw-KE'   => 'Swahili',
-            'sv-SE'   => 'Swedish',
-            'ta-IN'   => 'Tamil (India)',
-            'te-IN'   => 'Telugu (India)',
-            'th-TH'   => 'Thai',
-            'tr-TR'   => 'Turkish',
-            'uk-UA'   => 'Ukrainian',
-            'ur-IN'   => 'Urdu',
-            'vi-VN'   => 'Vietnamese',
-        ];
+        $languages = [];
+        foreach (self::VOICE_LANGUAGES as $code) {
+            $languages[$code] = get_string('voicelang_' . str_replace('-', '_', strtolower($code)), 'productexplainer');
+        }
         $mform->addElement('select', 'voicelanguage', get_string('voicelanguage', 'productexplainer'), $languages);
         $mform->setDefault('voicelanguage', 'en-AU');
         $mform->hideIf('voicelanguage', 'enablevoiceover', 'eq', 0);
 
-        $voices = [
-            'Zephyr'  => 'Zephyr (bright, female)',
-            'Aoede'   => 'Aoede (warm, female)',
-            'Kore'    => 'Kore (clear, female)',
-            'Leda'    => 'Leda (gentle, female)',
-            'Orus'    => 'Orus (smooth, male)',
-            'Charon'  => 'Charon (deep, male)',
-            'Fenrir'  => 'Fenrir (strong, male)',
-            'Puck'    => 'Puck (friendly, male)',
-        ];
+        $voices = [];
+        foreach (['Zephyr', 'Aoede', 'Kore', 'Leda', 'Orus', 'Charon', 'Fenrir', 'Puck'] as $voice) {
+            $voices[$voice] = get_string('voicestyle_' . strtolower($voice), 'productexplainer');
+        }
         $mform->addElement('select', 'voicestyle', get_string('voicestyle', 'productexplainer'), $voices);
         $mform->setDefault('voicestyle', 'Zephyr');
         $mform->hideIf('voicestyle', 'enablevoiceover', 'eq', 0);

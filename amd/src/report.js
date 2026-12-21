@@ -26,16 +26,34 @@ define('mod_productexplainer/report', ['core/ajax', 'core/str'], function(Ajax, 
     'use strict';
 
     var cfg = {};
+    // Strings loaded by init() through core/str. Kept here because Moodle can replace M.str
+    // with the page's own string list after this module has started.
+    var loadedStrings = {};
 
     /**
-     * A string from this plugin's language pack (preloaded by report.php).
+     * A string from this plugin's language pack (loaded by init() through core/str).
      *
      * @param {string} key string identifier
      * @param {*} a placeholder value
      * @returns {string}
      */
     function lang(key, a) {
-        return M.util.get_string(key, 'mod_productexplainer', a);
+        var value = loadedStrings[key];
+        if (typeof value !== 'string') {
+            return '[[' + key + ',mod_productexplainer]]';
+        }
+        if (a === undefined || a === null) {
+            return value;
+        }
+        if (typeof a !== 'object') {
+            return value.replace(/\{\$a\}/g, function() {
+                return String(a);
+            });
+        }
+        Object.keys(a).forEach(function(name) {
+            value = value.split('{$a->' + name + '}').join(String(a[name]));
+        });
+        return value;
     }
 
     // ── Utilities ────────────────────────────────────────────────────────────
@@ -826,10 +844,14 @@ cls = sc >= 80 ? 'pe-rpt-score--good' : sc >= 60 ? 'pe-rpt-score--ok' : 'pe-rpt-
         var loadingEl = document.getElementById('pe-rpt-loading');
         var contentEl = document.getElementById('pe-rpt-content');
 
-        var keys = (cfg.strings || []).map(function(key) {
+        var names = cfg.strings || [];
+        var keys = names.map(function(key) {
             return {key: key, component: 'mod_productexplainer'};
         });
-        Str.get_strings(keys).then(function() {
+        Str.get_strings(keys).then(function(values) {
+            names.forEach(function(key, i) {
+                loadedStrings[key] = values[i];
+            });
             loadReport(loadingEl, contentEl);
             return null;
         }).catch(function() {

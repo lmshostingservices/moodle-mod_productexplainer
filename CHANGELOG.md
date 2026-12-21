@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.4.0] - 2026-12-21
+
+Second round of fixes from the Moodle Marketplace review (MMRT-358). Sites on 1.3.x only need to upgrade; nothing changes in existing decks, attempts or reports.
+
+### Fixed
+- Every text in the slide editor and player can now be translated. About 350 texts that were written in English inside `amd/src/player.js` (route cards, builder titles, form labels and placeholders, buttons, status and error messages, the quiz, the results screen and the certificate) now come from `lang/en/productexplainer.php` and are loaded with `core/str` before the page draws.
+- The credit table, the language list and the voice list on the activity settings form use language strings.
+- Language and voice names are shared by the settings form and the editor, so both show the same names.
+- The certificate date is formatted by Moodle in the learner's language and time zone.
+- The editor showed voiceover as 5 credits per slide; it now shows 3, the price that is charged.
+- The previous and next slide buttons have accessible names.
+- The analytics report keeps its labels when its strings come from the browser's cache. Moodle could replace the loaded strings after the report started, which showed `[[rpt_...]]` placeholders.
+
 ## [1.3.0] - 2026-12-12
 
 Fixes from the Moodle Marketplace review (MMRT-358). Sites on 1.2.x only need to upgrade; nothing changes in existing decks, attempts or reports.
