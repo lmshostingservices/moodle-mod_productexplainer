@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.5.0] - 2026-12-28
+
+Tidy-up suggested in the Moodle Marketplace review (MMRT-358). Sites on 1.4.x only need to upgrade; nothing changes in existing decks, attempts or reports.
+
+### Changed
+- The page layouts of the slide editor, the player and the analytics report (forms, slides, quiz, results screen, certificate, tables and charts) now come from Moodle templates instead of being built inside the JavaScript. Themes can override them, and they look and work as before.
+
+### Fixed
+- The privacy page now also covers sites that use their own AI for the work: the teacher's material then goes to the AI provider the site chose, not to LMS Labs.
+
 ## [1.4.0] - 2026-12-21
 
 Second round of fixes from the Moodle Marketplace review (MMRT-358). Sites on 1.3.x only need to upgrade; nothing changes in existing decks, attempts or reports.

@@ -1,0 +1,48 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_productexplainer/report_donut
+
+    Class average score ring of the analytics report.
+
+    Context variables required for this template:
+    * color - CSS colour of the ring
+    * circumference - length of the ring
+    * offset - how much of the ring stays empty
+    * percent - score in percent
+    * label - what the ring shows
+    * sub - smaller text below it
+
+    Example context (json):
+    {
+        "color": "#22c55e",
+        "circumference": 339.3,
+        "offset": 67.9,
+        "percent": 80,
+        "label": "Class average score",
+        "sub": "Attempts: 5"
+    }
+}}
+<div style="display:flex;align-items:center;gap:20px">
+    <svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 148 148" style="display:block;overflow:visible" role="img" aria-label="{{label}} {{percent}}%">
+        <circle cx="74" cy="74" r="54" fill="none" stroke="#e5e7eb" stroke-width="13"/>
+        <circle cx="74" cy="74" r="54" fill="none" stroke="{{color}}" stroke-width="13" stroke-linecap="round" stroke-dasharray="{{circumference}}" stroke-dashoffset="{{offset}}" transform="rotate(-90 74 74)"/>
+        <text x="74" y="75" text-anchor="middle" dominant-baseline="middle" font-size="22" font-weight="700" fill="#111827">{{percent}}%</text>
+        <text x="74" y="92" text-anchor="middle" font-size="9" fill="#6b7280">{{sub}}</text>
+    </svg>
+    <div class="pe-rpt-donut-label"><div class="pe-rpt-donut-title">{{label}}</div><div class="pe-rpt-donut-sub">{{sub}}</div></div>
+</div>

@@ -1,0 +1,57 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_productexplainer/report_attempts
+
+    Every attempt of one student, newest first.
+
+    Context variables required for this template:
+    * title - heading with the number of attempts
+    * rows - list of {num, date, scoreclass, score, time, route}
+
+    Example context (json):
+    {
+        "title": "All attempts (1)",
+        "rows": [
+            {
+                "num": 1,
+                "date": "28/12/2026 10:15",
+                "scoreclass": "pe-rpt-score--good",
+                "score": 90,
+                "time": "3m 20s",
+                "route": "product"
+            }
+        ]
+    }
+}}
+<div class="pe-rpt-chart-title">{{title}}</div>
+<div class="pe-rpt-table-wrap">
+    <table class="pe-rpt-table">
+        <thead><tr><th>#</th><th>{{#str}}rpt_date, mod_productexplainer{{/str}}</th><th>{{#str}}rpt_score, mod_productexplainer{{/str}}</th><th>{{#str}}rpt_timetaken, mod_productexplainer{{/str}}</th><th>{{#str}}rpt_route, mod_productexplainer{{/str}}</th></tr></thead>
+        <tbody>
+            {{#rows}}
+            <tr>
+                <td class="pe-rpt-td-center">{{num}}</td>
+                <td>{{date}}</td>
+                <td class="pe-rpt-td-center"><span class="pe-rpt-score-badge {{scoreclass}}">{{score}}%</span></td>
+                <td class="pe-rpt-td-center">{{time}}</td>
+                <td class="pe-rpt-td-center">{{route}}</td>
+            </tr>
+            {{/rows}}
+        </tbody>
+    </table>
+</div>

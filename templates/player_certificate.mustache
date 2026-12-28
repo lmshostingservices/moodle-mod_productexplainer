@@ -1,0 +1,94 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_productexplainer/player_certificate
+
+    The certificate of completion, shown over the page and printed on its own.
+
+    Context variables required for this template:
+    * accentcolor - CSS colour
+    * sitename - site name, may be empty
+    * logourl - address of the site logo, or empty
+    * studentname - learner name
+    * activityname - activity name
+    * cpdpoints - CPD points, or 0 for none
+    * issued - issue date text
+    * authorised - signature text
+    * candownload - whether the certificate can be printed or saved as PDF
+    * icons - the fixed inline SVG icons of the player module, by name
+
+    Example context (json):
+    {
+        "accentcolor": "#3b82f6",
+        "sitename": "Example Training",
+        "logourl": "",
+        "studentname": "Sam Example",
+        "activityname": "Ladder safety",
+        "cpdpoints": 2,
+        "issued": "Issued on 28 December 2026",
+        "authorised": "Authorised by Example Training",
+        "candownload": true,
+        "icons": {
+            "download": "<svg viewBox=\"0 0 24 24\"></svg>"
+        }
+    }
+}}
+<div class="pe-cert-backdrop" id="pe-cert-backdrop"></div>
+<div class="pe-cert-modal" role="dialog" aria-modal="true" aria-label="{{#str}}pl_cert_title, mod_productexplainer{{/str}}">
+    <button type="button" class="pe-cert-close-btn" id="pe-cert-close-btn" aria-label="{{#str}}pl_close, mod_productexplainer{{/str}}">&#x2715;</button>
+    <div class="pe-cert-card" id="pe-cert-card" style="--pe-cert-accent:{{accentcolor}}">
+        <div class="pe-cert-bg-pattern" aria-hidden="true"></div>
+        <div class="pe-cert-top-band"></div>
+        <div class="pe-cert-inner">
+            <div class="pe-cert-frame">
+                <div class="pe-cert-header">
+                    <div class="pe-cert-header-left">
+                        <div class="pe-cert-of-completion">{{#str}}pl_cert_title, mod_productexplainer{{/str}}</div>
+                        {{#sitename}}<div class="pe-cert-site-name">{{sitename}}</div>{{/sitename}}
+                    </div>
+                    <div class="pe-cert-header-center">
+                        <svg class="pe-cert-seal" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <circle cx="40" cy="40" r="37" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3.5 4.5" opacity="0.35"/>
+                            <circle cx="40" cy="40" r="32" fill="none" stroke="currentColor" stroke-width="2" opacity="0.5"/>
+                            <circle cx="40" cy="40" r="28" fill="currentColor" opacity="0.1"/>
+                            <circle cx="40" cy="40" r="28" fill="none" stroke="currentColor" stroke-width="1" opacity="0.45"/>
+                            <path d="M28 40l8 9 16-18" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </div>
+                    <div class="pe-cert-header-right">
+                        {{#logourl}}<img class="pe-cert-logo-img" src="{{logourl}}" alt="{{sitename}}">{{/logourl}}
+                        {{^logourl}}<div class="pe-cert-logo-text">{{sitename}}</div>{{/logourl}}
+                    </div>
+                </div>
+                <div class="pe-cert-divider"></div>
+                <div class="pe-cert-body">
+                    <p class="pe-cert-this-certifies">{{#str}}pl_cert_certifies, mod_productexplainer{{/str}}</p>
+                    <h2 class="pe-cert-name">{{studentname}}</h2>
+                    <p class="pe-cert-completed-text">{{#str}}pl_cert_completed, mod_productexplainer{{/str}}</p>
+                    <h3 class="pe-cert-activity-name">{{activityname}}</h3>
+                    {{#cpdpoints}}<div class="pe-cert-cpd"><div class="pe-cert-cpd-badge"><div class="pe-cert-cpd-num">{{cpdpoints}}</div><div class="pe-cert-cpd-label">{{#str}}pl_cert_cpd, mod_productexplainer{{/str}}</div></div></div>{{/cpdpoints}}
+                    <p class="pe-cert-date">{{issued}}</p>
+                </div>
+                <div class="pe-cert-footer-row">
+                    <div class="pe-cert-sig"><div class="pe-cert-sig-line"></div><div class="pe-cert-sig-label">{{authorised}}</div></div>
+                    <div class="pe-cert-footer-actions">{{#candownload}}<button type="button" class="pe-cert-download-btn" id="pe-cert-download-btn">{{{icons.download}}}{{#str}}pl_cert_download, mod_productexplainer{{/str}}</button>{{/candownload}}</div>
+                </div>
+            </div>
+        </div>
+        <div class="pe-cert-bottom-band"></div>
+    </div>
+</div>

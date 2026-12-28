@@ -1,0 +1,104 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_productexplainer/report_chart
+
+    A bar or line chart of the analytics report, drawn as SVG from shapes the report module has worked out.
+
+    Context variables required for this template:
+    * title - chart title
+    * width, height - size of the drawing
+    * lines - list of {x1, y1, x2, y2, stroke, width}
+    * rects - list of {x, y, width, height, rx, fill, opacity}
+    * paths - list of {d, fill, stroke, width, opacity}
+    * circles - list of {cx, cy, fill}
+    * texts - list of {x, y, anchor, size, weight, fill, value}
+    * hasnotes - whether to show the hardest and easiest question
+    * hardest, easiest - HTML of those notes, with the question text escaped
+
+    Example context (json):
+    {
+        "title": "Score distribution",
+        "width": 640,
+        "height": 260,
+        "lines": [
+            {
+                "x1": 44,
+                "y1": 208,
+                "x2": 620,
+                "y2": 208,
+                "stroke": "#d1d5db",
+                "width": 1.5
+            }
+        ],
+        "rects": [
+            {
+                "x": 67,
+                "y": 28,
+                "width": 69,
+                "height": 180,
+                "rx": 4,
+                "fill": "#ef4444",
+                "opacity": 0.88
+            }
+        ],
+        "paths": [
+            {
+                "d": "M44,208 L620,28",
+                "fill": "none",
+                "stroke": "#3b82f6",
+                "width": 2.5,
+                "opacity": 1
+            }
+        ],
+        "circles": [
+            {
+                "cx": 44,
+                "cy": 208,
+                "fill": "#3b82f6"
+            }
+        ],
+        "texts": [
+            {
+                "x": 101,
+                "y": 224,
+                "anchor": "middle",
+                "size": 10,
+                "weight": 400,
+                "fill": "#6b7280",
+                "value": "0-39%"
+            }
+        ],
+        "hasnotes": true,
+        "hardest": "Hardest: <strong>Q1</strong> (20% correct)",
+        "easiest": "Easiest: <strong>Q2</strong> (90% correct)"
+    }
+}}
+{{#title}}<div class="pe-rpt-chart-title">{{title}}</div>{{/title}}
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 {{width}} {{height}}" style="display:block;overflow:visible" role="img" aria-label="{{title}}">
+    {{#lines}}<line x1="{{x1}}" y1="{{y1}}" x2="{{x2}}" y2="{{y2}}" stroke="{{stroke}}" stroke-width="{{width}}"/>{{/lines}}
+    {{#rects}}<rect x="{{x}}" y="{{y}}" width="{{width}}" height="{{height}}" rx="{{rx}}" fill="{{fill}}" opacity="{{opacity}}"/>{{/rects}}
+    {{#paths}}<path d="{{d}}" fill="{{fill}}" stroke="{{stroke}}" stroke-width="{{width}}" stroke-linejoin="round" opacity="{{opacity}}"/>{{/paths}}
+    {{#circles}}<circle cx="{{cx}}" cy="{{cy}}" r="4.5" fill="{{fill}}" stroke="#fff" stroke-width="2"/>{{/circles}}
+    {{#texts}}<text x="{{x}}" y="{{y}}" text-anchor="{{anchor}}" font-size="{{size}}" font-weight="{{weight}}" fill="{{fill}}">{{value}}</text>{{/texts}}
+</svg>
+{{#hasnotes}}
+<div class="pe-rpt-annotations">
+    <div class="pe-rpt-ann pe-rpt-ann--hard">{{{hardest}}}</div>
+    <div class="pe-rpt-ann pe-rpt-ann--easy">{{{easiest}}}</div>
+</div>
+{{/hasnotes}}

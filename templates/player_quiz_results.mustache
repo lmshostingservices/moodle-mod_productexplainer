@@ -1,0 +1,83 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_productexplainer/player_quiz_results
+
+    Quiz results: score ring, counts and what to do next.
+
+    Context variables required for this template:
+    * tier - perfect, excellent or needs-work
+    * isperfect - whether every answer was right
+    * gradientid - id of the ring gradient
+    * offset - how much of the ring stays empty
+    * percent - score in percent
+    * heading - result heading
+    * message - result message
+    * correct - number of right answers
+    * incorrect - number of wrong answers
+    * total - number of questions
+    * passmarknote - HTML from the language pack: the pass mark
+    * retrylabel - text of the button that retries the wrong answers, or empty
+    * showcertificate - whether to offer the certificate
+    * icons - the fixed inline SVG icons of the player module, by name
+
+    Example context (json):
+    {
+        "tier": "excellent",
+        "isperfect": false,
+        "gradientid": "peGradScore",
+        "offset": 67.8,
+        "percent": 80,
+        "heading": "Passed",
+        "message": "You scored 80%.",
+        "correct": 4,
+        "incorrect": 1,
+        "total": 5,
+        "passmarknote": "Pass mark: 80%",
+        "retrylabel": "Retry 1 question",
+        "showcertificate": true,
+        "icons": {
+            "check": "<svg viewBox=\"0 0 24 24\"></svg>"
+        }
+    }
+}}
+<div class="pe-quiz-confetti-wrap" id="pe-quiz-confetti-wrap"></div>
+<div class="pe-quiz-results-card">
+    <div class="pe-quiz-results-badge">{{{icons.check}}}{{#str}}pl_res_complete, mod_productexplainer{{/str}}</div>
+    <div class="pe-quiz-ring">
+        <svg viewBox="0 0 120 120" width="130" height="130">
+            <defs><linearGradient id="{{gradientid}}" x1="0%" y1="0%" x2="100%" y2="100%">{{#isperfect}}<stop offset="0%" style="stop-color:#f59e0b"/><stop offset="50%" style="stop-color:#ef4444"/><stop offset="100%" style="stop-color:#8b5cf6"/>{{/isperfect}}{{^isperfect}}<stop offset="0%" style="stop-color:#667eea"/><stop offset="100%" style="stop-color:#764ba2"/>{{/isperfect}}</linearGradient></defs>
+            <circle class="pe-quiz-ring-bg" cx="60" cy="60" r="54"/>
+            <circle class="pe-quiz-ring-fill pe-quiz-ring-{{tier}}" cx="60" cy="60" r="54" stroke="url(#{{gradientid}})" data-offset="{{offset}}"/>
+        </svg>
+        <div class="pe-quiz-ring-center"><span class="pe-quiz-ring-pct pe-quiz-ring-pct--{{tier}}" data-target="{{percent}}">0%</span></div>
+    </div>
+    <h3 class="pe-quiz-results-title">{{heading}}</h3>
+    <p class="pe-quiz-results-msg">{{message}}</p>
+    <div class="pe-quiz-stats">
+        <div class="pe-quiz-stat"><div class="pe-quiz-stat-val pe-quiz-stat-correct">{{correct}}</div><div class="pe-quiz-stat-lbl">{{#str}}pl_res_correct, mod_productexplainer{{/str}}</div></div>
+        <div class="pe-quiz-stat"><div class="pe-quiz-stat-val pe-quiz-stat-incorrect">{{incorrect}}</div><div class="pe-quiz-stat-lbl">{{#str}}pl_res_incorrect, mod_productexplainer{{/str}}</div></div>
+        <div class="pe-quiz-stat"><div class="pe-quiz-stat-val">{{total}}</div><div class="pe-quiz-stat-lbl">{{#str}}pl_quiz_questions, mod_productexplainer{{/str}}</div></div>
+    </div>
+    <p class="pe-quiz-passmark-note">{{{passmarknote}}}</p>
+    <div class="pe-quiz-results-actions">
+        {{#retrylabel}}<button type="button" class="pe-quiz-retry-wrong-btn" id="pe-quiz-retry-wrong-btn">{{{icons.zap}}}{{retrylabel}}</button>{{/retrylabel}}
+        <button type="button" class="pe-quiz-retake-btn" id="pe-quiz-retake-btn">{{{icons.zap}}}{{#str}}pl_res_retake, mod_productexplainer{{/str}}</button>
+        <button type="button" class="pe-quiz-back-btn" id="pe-quiz-back-btn">{{{icons.chevL}}}{{#str}}pl_res_back, mod_productexplainer{{/str}}</button>
+        {{#showcertificate}}<button type="button" class="pe-quiz-cert-btn" id="pe-quiz-cert-btn">{{{icons.award}}}{{#str}}pl_res_viewcert, mod_productexplainer{{/str}}</button>{{/showcertificate}}
+    </div>
+</div>

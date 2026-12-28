@@ -1,0 +1,56 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_productexplainer/report_leaderboard
+
+    Best and average score of every student.
+
+    Context variables required for this template:
+    * rows - list of {rank, name, attempts, scoreclass, best, average, time}; rank is 1 to 3, or 0 for no medal
+
+    Example context (json):
+    {
+        "rows": [
+            {
+                "rank": 1,
+                "name": "Sam Example",
+                "attempts": 2,
+                "scoreclass": "pe-rpt-score--good",
+                "best": 90,
+                "average": 85,
+                "time": "3m 20s"
+            }
+        ]
+    }
+}}
+<div class="pe-rpt-chart-title">{{#str}}rpt_leaderboard, mod_productexplainer{{/str}}</div>
+<div class="pe-rpt-table-wrap">
+    <table class="pe-rpt-table">
+        <thead><tr><th>{{#str}}rpt_student, mod_productexplainer{{/str}}</th><th>{{#str}}rpt_attempts, mod_productexplainer{{/str}}</th><th>{{#str}}rpt_best, mod_productexplainer{{/str}}</th><th>{{#str}}rpt_average, mod_productexplainer{{/str}}</th><th>{{#str}}rpt_avgtime, mod_productexplainer{{/str}}</th></tr></thead>
+        <tbody>
+            {{#rows}}
+            <tr>
+                <td class="pe-rpt-td-name">{{#rank}}<span class="pe-rpt-rank pe-rpt-rank-{{rank}}">{{rank}}</span>{{/rank}}{{name}}</td>
+                <td class="pe-rpt-td-center">{{attempts}}</td>
+                <td class="pe-rpt-td-center"><span class="pe-rpt-score-badge {{scoreclass}}">{{best}}%</span></td>
+                <td class="pe-rpt-td-center">{{average}}%</td>
+                <td class="pe-rpt-td-center">{{time}}</td>
+            </tr>
+            {{/rows}}
+        </tbody>
+    </table>
+</div>

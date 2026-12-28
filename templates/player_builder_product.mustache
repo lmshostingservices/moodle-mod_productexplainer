@@ -1,0 +1,124 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_productexplainer/player_builder_product
+
+    Slide editor form for a product deck, with the preview area below it.
+
+    Context variables required for this template:
+    * editmode - whether a saved deck is being edited
+    * languages - list of {code, name, selected}
+    * ownaitext - whether slide text is written by the site's own AI
+    * creditshint - credits needed to generate the slides
+    * voicehint - cost of voiceover
+    * generatecost - cost shown on the generate button
+    * generatelabel - text of the generate button
+    * imagehint, enablevoiceover, voicedesc, voices - see player_builder_preview
+    * icons - the fixed inline SVG icons of the player module, by name
+
+    Example context (json):
+    {
+        "imagehint": "Hover a picture to change it.",
+        "enablevoiceover": true,
+        "voicedesc": "Narrate 6 slides (18 credits).",
+        "voices": [
+            {
+                "code": "Zephyr",
+                "name": "Zephyr",
+                "selected": true
+            }
+        ],
+        "editmode": false,
+        "languages": [
+            {
+                "code": "en-AU",
+                "name": "English (Australia)",
+                "selected": true
+            },
+            {
+                "code": "fr-FR",
+                "name": "French (France)",
+                "selected": false
+            }
+        ],
+        "ownaitext": false,
+        "creditshint": "10 credits to generate",
+        "voicehint": "Voiceover: 3 credits per slide",
+        "generatelabel": "Generate 6 slides",
+        "generatecost": "10 credits",
+        "icons": {
+            "box": "<svg viewBox=\"0 0 24 24\"></svg>"
+        }
+    }
+}}
+<div class="pe-builder">
+    {{^editmode}}<button type="button" class="pe-back-btn" id="pe-back-to-route">{{{icons.chevL}}}{{#str}}pl_changetype, mod_productexplainer{{/str}}</button>{{/editmode}}
+    <div class="pe-builder-header">
+        <div class="pe-builder-icon">{{{icons.box}}}</div>
+        <div>
+            <p class="pe-builder-title">{{#str}}pl_product_title, mod_productexplainer{{/str}}</p>
+            <p class="pe-builder-subtitle">{{#str}}pl_product_subtitle, mod_productexplainer{{/str}}</p>
+        </div>
+    </div>
+    <div class="pe-form-group">
+        <label class="pe-label" for="pe-product-name">{{#str}}pl_product_name, mod_productexplainer{{/str}}<span class="pe-label-required">*</span></label>
+        <input class="pe-input" id="pe-product-name" type="text" placeholder="{{#str}}pl_product_name_ph, mod_productexplainer{{/str}}" maxlength="120">
+    </div>
+    <div class="pe-form-group">
+        <label class="pe-label" for="pe-product-language">{{#str}}pl_contentlanguage, mod_productexplainer{{/str}}</label>
+        <select class="pe-input" id="pe-product-language" style="cursor:pointer;">
+            {{#languages}}<option value="{{code}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/languages}}
+        </select>
+    </div>
+    <div class="pe-form-group pe-slide-count-group">
+        <label class="pe-label" for="pe-slide-count">{{#str}}pl_numslides, mod_productexplainer{{/str}}</label>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <input type="number" class="pe-input" id="pe-slide-count" min="3" max="20" value="6" style="width:80px;text-align:center;">
+            {{#ownaitext}}<span class="pe-ownai-badge"><i class="fa fa-microchip" aria-hidden="true"></i> {{#str}}pl_ownai, mod_productexplainer{{/str}}</span>{{/ownaitext}}
+            {{^ownaitext}}<span id="pe-slide-credits-hint" style="font-size:0.85rem;color:#374151;">{{creditshint}}</span>{{/ownaitext}}
+            <span style="font-size:0.8rem;color:#9ca3af;">{{voicehint}}</span>
+        </div>
+    </div>
+    <div class="pe-form-group">
+        <label class="pe-label" for="pe-quiz-count">{{#str}}pl_numquiz, mod_productexplainer{{/str}}</label>
+        <div style="display:flex;align-items:center;gap:12px;">
+            <input type="number" class="pe-input" id="pe-quiz-count" min="1" max="10" value="5" style="width:80px;text-align:center;">
+            <span style="font-size:0.85rem;color:#6b7280;">{{#str}}pl_quizrange, mod_productexplainer{{/str}}</span>
+        </div>
+    </div>
+    <div class="pe-form-group">
+        <label class="pe-label" for="pe-doc-file-input">{{#str}}pl_product_doc, mod_productexplainer{{/str}}<span style="font-weight:400;color:#9ca3af;">{{#str}}pl_optional_doc, mod_productexplainer{{/str}}</span></label>
+        <div class="pe-upload-area" id="pe-doc-dropzone">
+            <svg class="pe-upload-icon" viewBox="0 0 24 24" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" fill="none"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg>
+            <p class="pe-upload-text">{{#str}}pl_upload_click, mod_productexplainer{{/str}}</p>
+            <p class="pe-upload-hint">{{#str}}pl_upload_hint, mod_productexplainer{{/str}}</p>
+            <p class="pe-upload-filename" id="pe-doc-filename" style="display:none"></p>
+            <input type="file" id="pe-doc-file-input" accept=".pdf,.docx,.doc,.txt" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
+        </div>
+    </div>
+    <div class="pe-divider"><div class="pe-divider-line"></div><span>{{#str}}pl_product_or_paste, mod_productexplainer{{/str}}</span><div class="pe-divider-line"></div></div>
+    <div class="pe-form-group">
+        <label class="pe-label" for="pe-paste-content">{{#str}}pl_product_yourcontent, mod_productexplainer{{/str}}<span style="font-weight:400;color:#9ca3af;">{{#str}}pl_optional, mod_productexplainer{{/str}}</span></label>
+        <p style="font-size:0.82rem;color:#6b7280;margin:0 0 8px 0;line-height:1.5;">{{#str}}pl_product_paste_help, mod_productexplainer{{/str}}</p>
+        <textarea class="pe-textarea" id="pe-paste-content" rows="6" placeholder="{{#str}}pl_product_paste_ph, mod_productexplainer{{/str}}"></textarea>
+    </div>
+    <div class="pe-actions-row">
+        <button type="button" class="pe-btn pe-btn-primary" id="pe-generate-btn">{{{icons.sparkles}}}{{generatelabel}} <span class="pe-credit-badge">{{generatecost}}</span></button>
+    </div>
+    <div id="pe-generate-status"></div>
+    {{> mod_productexplainer/player_builder_preview }}
+</div>

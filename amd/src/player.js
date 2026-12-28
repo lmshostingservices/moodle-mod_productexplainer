@@ -20,9 +20,11 @@
  * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-/* eslint-disable max-len -- long inline SVG and HTML template strings are kept verbatim. */
+/* eslint-disable max-len -- long inline SVG icons and status messages are kept verbatim. */
 /* jshint ignore:start */
-define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/ajax', 'core/str'], function(narration, Ajax, Str) {
+define('mod_productexplainer/player', [
+    'mod_productexplainer/narration', 'core/ajax', 'core/str', 'core/templates', 'core/notification'
+], function(narration, Ajax, Str, Templates, Notification) {
     'use strict';
 
     // Strings loaded by init() through core/str. Kept here because Moodle can replace M.str
@@ -99,7 +101,44 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
      * @param {*} name
      */
     function icon(name) {
-        return ICONS[name] || '';
+        return Object.prototype.hasOwnProperty.call(ICONS, name) ? ICONS[name] : '';
+    }
+
+    // The newest render asked for in each element, so that a slow render never replaces a newer one.
+    var renderTokens = new WeakMap();
+
+    /**
+     * Render one of the plugin's templates into an element.
+     *
+     * @param {HTMLElement} el element whose contents are replaced
+     * @param {string} name template name without the component
+     * @param {object} context template context
+     * @returns {Promise<boolean>} true once the element shows this render, false when a newer one replaced it
+     */
+    function renderInto(el, name, context) {
+        var token = (renderTokens.get(el) || 0) + 1;
+        renderTokens.set(el, token);
+        return Templates.renderForPromise('mod_productexplainer/' + name, Object.assign({icons: ICONS}, context))
+            .then(function(result) {
+                if (renderTokens.get(el) !== token) {
+                    return false;
+                }
+                Templates.replaceNodeContents(el, result.html, result.js);
+                return true;
+            }).catch(function(error) {
+                Notification.exception(error);
+                return false;
+            });
+    }
+
+    /**
+     * A value from the slide data as text.
+     *
+     * @param {*} value the value
+     * @returns {string}
+     */
+    function txt(value) {
+        return value === null || value === undefined ? '' : String(value);
     }
 
     // ── State ───────────────────────────────────────────────────────────────────
@@ -246,14 +285,7 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
     function ownAi(kind) {
         return !!(cfg && cfg.ownAi && cfg.ownAi[kind]);
     }
-    /**
-     * Badge shown where work runs on the site's own AI.
-     *
-     * @returns {string}
-     */
-    function ownAiBadge() {
-        return '<span class="pe-ownai-badge"><i class="fa fa-microchip" aria-hidden="true"></i> ' + langStr('pl_ownai') + '</span>';
-    }
+
     /**
      *
      */
@@ -265,8 +297,16 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
      * @param {*} count
      */
     function genBtnLabel(count) {
-        return icon('sparkles') + langStr('pl_genslides', count) + ' <span class="pe-credit-badge">'
-            + (ownAi('text') ? langStr('pl_ownai') : langStr('pl_ncredits', slideCredits(count))) + '</span>';
+        return icon('sparkles') + langStr('pl_genslides', count) + ' <span class="pe-credit-badge">' + genCost(count) + '</span>';
+    }
+    /**
+     * Cost of generating a product deck, as text.
+     *
+     * @param {number} count number of slides
+     * @returns {string}
+     */
+    function genCost(count) {
+        return ownAi('text') ? langStr('pl_ownai') : langStr('pl_ncredits', slideCredits(count));
     }
     /**
      *
@@ -296,81 +336,55 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
         return langStr('pl_conceptnote', {text: text, images: images});
     }
 
-    // Every language string this module uses, fetched in one request before the first render.
+    // Every language string this module uses itself (the templates load their own), fetched in one request before the first render.
     var STRING_KEYS = [
-        'pl_addimage', 'pl_addimageslide', 'pl_addslide', 'pl_addvideoslide', 'pl_cancel', 'pl_cert_authorised',
-        'pl_cert_certifies', 'pl_cert_completed', 'pl_cert_cpd', 'pl_cert_download', 'pl_cert_issued',
-        'pl_cert_student', 'pl_cert_title', 'pl_changeimage', 'pl_changetype', 'pl_checkunderstanding',
-        'pl_chooseimage', 'pl_close', 'pl_collapse', 'pl_concept_context', 'pl_concept_context_ph',
-        'pl_concept_imagehint', 'pl_concept_name', 'pl_concept_name_ph', 'pl_concept_objective',
-        'pl_concept_objective_ph', 'pl_concept_or_paste', 'pl_concept_owncontent', 'pl_concept_paste_help',
-        'pl_concept_paste_ph', 'pl_concept_refcontent', 'pl_concept_required', 'pl_concept_role',
-        'pl_concept_role_ph', 'pl_concept_subtitle', 'pl_concept_title', 'pl_conceptnote',
-        'pl_conceptnote_img_credits', 'pl_conceptnote_img_ownai', 'pl_conceptnote_text_credits',
-        'pl_conceptnote_text_ownai', 'pl_contentlanguage', 'pl_continuewithout', 'pl_createslides',
-        'pl_creditstogenerate', 'pl_cx_example', 'pl_cx_instead', 'pl_cx_intro', 'pl_cx_keyconcept',
-        'pl_cx_mistake', 'pl_cx_practice', 'pl_cx_protip', 'pl_cx_scenario', 'pl_cx_slide', 'pl_cx_summary',
-        'pl_editvideoslide', 'pl_expand', 'pl_extracted_concept', 'pl_extracted_product', 'pl_extractfailed',
-        'pl_extracting', 'pl_failed', 'pl_feedback_ph', 'pl_feedbacklabel', 'pl_field_title', 'pl_fullscreen',
-        'pl_genconcept', 'pl_generated_concept', 'pl_generated_product', 'pl_generating', 'pl_generating_concept',
-        'pl_generating_product', 'pl_generatingconcept', 'pl_generatingnewimage', 'pl_generatingslides',
-        'pl_generationfailed', 'pl_generationfailed_short', 'pl_genimage_n', 'pl_genimages_done',
-        'pl_genimages_progress', 'pl_genslides', 'pl_genvoiceover_n', 'pl_genvoiceovers', 'pl_imageslide',
-        'pl_imagetypes', 'pl_invalidjson', 'pl_invalidyoutube', 'pl_listen', 'pl_listentocontinue', 'pl_markcorrect',
-        'pl_mustwatch', 'pl_mustwatch_badge', 'pl_mustwatch_banner', 'pl_narr_customerasks', 'pl_narr_pairwith',
-        'pl_narr_yourespond', 'pl_narration_desc_credits', 'pl_narration_desc_ownai', 'pl_narration_incomplete',
-        'pl_narration_incomplete_save', 'pl_narration_title', 'pl_narration_unavailable', 'pl_narrationempty',
-        'pl_ncredits', 'pl_ncredits_images', 'pl_networkerror', 'pl_newimage', 'pl_nextslide', 'pl_noeditabletext',
-        'pl_noimage', 'pl_noimageyet', 'pl_noslidesyet', 'pl_nothingtosave', 'pl_novalidurl', 'pl_numquiz',
-        'pl_numslides', 'pl_omitnarration', 'pl_optional', 'pl_optional_doc', 'pl_optionaltitle', 'pl_optionletter',
-        'pl_ownai', 'pl_ownai_imagecredits', 'pl_ownai_short', 'pl_playnarration', 'pl_pluginname', 'pl_presstoplay',
-        'pl_previewcustomise', 'pl_prevslide', 'pl_prod_bestfit', 'pl_prod_bundleidea', 'pl_prod_care',
-        'pl_prod_closingline', 'pl_prod_customer', 'pl_prod_customerstory', 'pl_prod_discoverneeds',
-        'pl_prod_displaytip', 'pl_prod_exampleconversation', 'pl_prod_explaintoacustomer', 'pl_prod_faq',
-        'pl_prod_howdoesitwork', 'pl_prod_howtorecommend', 'pl_prod_keybenefits', 'pl_prod_keytalkingpoint',
-        'pl_prod_matchbenefits', 'pl_prod_objections', 'pl_prod_pairwith', 'pl_prod_peaksellingperiod',
-        'pl_prod_productlife', 'pl_prod_productoverview', 'pl_prod_protip', 'pl_prod_seasonaluse',
-        'pl_prod_solution', 'pl_prod_staffpitch', 'pl_prod_staffreminder', 'pl_prod_stafftip', 'pl_prod_stafftips',
-        'pl_prod_troubleshooting', 'pl_prod_uniquesellingpoint', 'pl_prod_upsell', 'pl_prod_upsellscript',
-        'pl_prod_usingit', 'pl_prod_vscompetition', 'pl_prod_whathow', 'pl_prod_whatisit', 'pl_prod_whentoescalate',
-        'pl_prod_whoitsfor', 'pl_prod_you', 'pl_product_doc', 'pl_product_imagehint', 'pl_product_name',
-        'pl_product_name_ph', 'pl_product_or_paste', 'pl_product_paste_help', 'pl_product_paste_ph',
-        'pl_product_subtitle', 'pl_product_title', 'pl_product_yourcontent', 'pl_productname_required',
-        'pl_questionn', 'pl_questiontext', 'pl_quiz_check', 'pl_quiz_correct', 'pl_quiz_correctansweris',
-        'pl_quiz_counter', 'pl_quiz_nextquestion', 'pl_quiz_questions', 'pl_quiz_readaloud', 'pl_quiz_retrycounter',
-        'pl_quiz_scorebadge', 'pl_quiz_seeresults', 'pl_quiz_start', 'pl_quiz_topass', 'pl_quizaudio_blocked',
-        'pl_quizaudio_genfailed', 'pl_quizaudio_noplay', 'pl_quizaudio_nostart', 'pl_quizaudio_reqfailed',
-        'pl_quizaudio_unavailable', 'pl_quizaudio_unfinished', 'pl_quizaudio_unreadable', 'pl_quizedit_desc',
-        'pl_quizedit_title', 'pl_quizrange', 'pl_quizretryconfirm', 'pl_quizshort', 'pl_remove', 'pl_removeimage',
-        'pl_removeslide', 'pl_requestfailed', 'pl_res_back', 'pl_res_close', 'pl_res_close_msg', 'pl_res_complete',
-        'pl_res_correct', 'pl_res_incorrect', 'pl_res_notyet', 'pl_res_notyet_msg', 'pl_res_passed',
-        'pl_res_passed_msg', 'pl_res_passmark', 'pl_res_perfect', 'pl_res_perfect_msg', 'pl_res_retake',
-        'pl_res_retrymany', 'pl_res_retryone', 'pl_res_viewcert', 'pl_retryconfirm', 'pl_retrynarration',
-        'pl_route_concept_btn', 'pl_route_concept_desc', 'pl_route_concept_li1', 'pl_route_concept_li2',
-        'pl_route_concept_li5', 'pl_route_concept_title', 'pl_route_li_quiz', 'pl_route_li_voiceover',
-        'pl_route_product_btn', 'pl_route_product_desc', 'pl_route_product_li1', 'pl_route_product_li2',
-        'pl_route_product_li5', 'pl_route_product_title', 'pl_route_subtitle', 'pl_savechanges', 'pl_savefailed',
-        'pl_savepublish', 'pl_saving', 'pl_slide_n', 'pl_slideimage', 'pl_slidetext_desc', 'pl_slidetext_title',
-        'pl_slidetitle', 'pl_slidetitle_optional', 'pl_startpresentation', 'pl_startpresentation_hint',
-        'pl_unknownerror', 'pl_upload_click', 'pl_upload_hint', 'pl_uploadbelow', 'pl_uploadfailed',
-        'pl_uploadimage', 'pl_uploadimage_btn', 'pl_useslidetext', 'pl_videoslide', 'pl_videoslide_default',
-        'pl_vo_alldone', 'pl_vo_genall', 'pl_vo_title', 'pl_vodesc_credits', 'pl_vodesc_ownai', 'pl_voice',
-        'pl_voicecost_credits', 'pl_vofailed_many', 'pl_vofailed_one', 'pl_voicecost_ownai', 'pl_voiceover_ownai', 'pl_voiceover_perslide',
-        'pl_voiceoveroff', 'pl_yourcertificate', 'pl_youtubeurl', 'pl_youtubeurl_ph', 'pl_youtubeurl_ph2',
-        'voicelang_ar_xa', 'voicelang_bg_bg', 'voicelang_bn_in', 'voicelang_ca_es', 'voicelang_cmn_cn',
-        'voicelang_cmn_tw', 'voicelang_cs_cz', 'voicelang_da_dk', 'voicelang_de_de', 'voicelang_el_gr',
-        'voicelang_en_au', 'voicelang_en_gb', 'voicelang_en_in', 'voicelang_en_us', 'voicelang_es_es',
-        'voicelang_es_us', 'voicelang_et_ee', 'voicelang_fi_fi', 'voicelang_fil_ph', 'voicelang_fr_ca',
-        'voicelang_fr_fr', 'voicelang_gu_in', 'voicelang_he_il', 'voicelang_hi_in', 'voicelang_hr_hr',
-        'voicelang_hu_hu', 'voicelang_id_id', 'voicelang_is_is', 'voicelang_it_it', 'voicelang_ja_jp',
-        'voicelang_kn_in', 'voicelang_ko_kr', 'voicelang_lt_lt', 'voicelang_lv_lv', 'voicelang_ml_in',
-        'voicelang_mr_in', 'voicelang_ms_my', 'voicelang_nb_no', 'voicelang_nl_be', 'voicelang_nl_nl',
-        'voicelang_pa_in', 'voicelang_pl_pl', 'voicelang_pt_br', 'voicelang_pt_pt', 'voicelang_ro_ro',
-        'voicelang_ru_ru', 'voicelang_sk_sk', 'voicelang_sl_si', 'voicelang_sr_rs', 'voicelang_sv_se',
-        'voicelang_sw_ke', 'voicelang_ta_in', 'voicelang_te_in', 'voicelang_th_th', 'voicelang_tr_tr',
-        'voicelang_uk_ua', 'voicelang_ur_in', 'voicelang_vi_vn', 'voicelang_yue_hk',
-        'voicestyle_aoede', 'voicestyle_charon', 'voicestyle_fenrir', 'voicestyle_kore', 'voicestyle_leda',
-        'voicestyle_orus', 'voicestyle_puck', 'voicestyle_zephyr'
+        'pl_cert_authorised', 'pl_cert_issued', 'pl_cert_student', 'pl_collapse', 'pl_concept_imagehint',
+        'pl_concept_required', 'pl_conceptnote', 'pl_conceptnote_img_credits', 'pl_conceptnote_img_ownai',
+        'pl_conceptnote_text_credits', 'pl_conceptnote_text_ownai', 'pl_continuewithout', 'pl_creditstogenerate',
+        'pl_cx_example', 'pl_cx_instead', 'pl_cx_intro', 'pl_cx_keyconcept', 'pl_cx_mistake', 'pl_cx_practice',
+        'pl_cx_protip', 'pl_cx_scenario', 'pl_cx_slide', 'pl_cx_summary', 'pl_expand', 'pl_extracted_concept',
+        'pl_extracted_product', 'pl_extractfailed', 'pl_extracting', 'pl_failed', 'pl_field_title', 'pl_genconcept',
+        'pl_generated_concept', 'pl_generated_product', 'pl_generating', 'pl_generating_concept',
+        'pl_generating_product', 'pl_generatingconcept', 'pl_generatingslides', 'pl_generationfailed',
+        'pl_generationfailed_short', 'pl_genimage_n', 'pl_genimages_done', 'pl_genimages_progress', 'pl_genslides',
+        'pl_genvoiceover_n', 'pl_genvoiceovers', 'pl_imagetypes', 'pl_invalidjson', 'pl_invalidyoutube', 'pl_listen',
+        'pl_listentocontinue', 'pl_narr_customerasks', 'pl_narr_pairwith', 'pl_narr_yourespond',
+        'pl_narration_incomplete', 'pl_narration_incomplete_save', 'pl_narration_unavailable', 'pl_narrationempty',
+        'pl_ncredits', 'pl_ncredits_images', 'pl_networkerror', 'pl_noimage', 'pl_noimageyet', 'pl_nothingtosave',
+        'pl_optionletter', 'pl_ownai', 'pl_ownai_imagecredits', 'pl_ownai_short', 'pl_presstoplay', 'pl_prod_bestfit',
+        'pl_prod_bundleidea', 'pl_prod_care', 'pl_prod_closingline', 'pl_prod_customer', 'pl_prod_customerstory',
+        'pl_prod_discoverneeds', 'pl_prod_displaytip', 'pl_prod_exampleconversation', 'pl_prod_explaintoacustomer',
+        'pl_prod_faq', 'pl_prod_howdoesitwork', 'pl_prod_howtorecommend', 'pl_prod_keybenefits',
+        'pl_prod_keytalkingpoint', 'pl_prod_matchbenefits', 'pl_prod_objections', 'pl_prod_pairwith',
+        'pl_prod_peaksellingperiod', 'pl_prod_productlife', 'pl_prod_productoverview', 'pl_prod_protip',
+        'pl_prod_seasonaluse', 'pl_prod_solution', 'pl_prod_staffpitch', 'pl_prod_staffreminder', 'pl_prod_stafftip',
+        'pl_prod_stafftips', 'pl_prod_troubleshooting', 'pl_prod_uniquesellingpoint', 'pl_prod_upsell',
+        'pl_prod_upsellscript', 'pl_prod_usingit', 'pl_prod_vscompetition', 'pl_prod_whathow', 'pl_prod_whatisit',
+        'pl_prod_whentoescalate', 'pl_prod_whoitsfor', 'pl_prod_you', 'pl_product_imagehint', 'pl_productname_required',
+        'pl_questionn', 'pl_quiz_correct', 'pl_quiz_correctansweris', 'pl_quiz_counter', 'pl_quiz_retrycounter',
+        'pl_quiz_scorebadge', 'pl_quizaudio_blocked', 'pl_quizaudio_genfailed', 'pl_quizaudio_noplay',
+        'pl_quizaudio_nostart', 'pl_quizaudio_reqfailed', 'pl_quizaudio_unavailable', 'pl_quizaudio_unfinished',
+        'pl_quizaudio_unreadable', 'pl_quizretryconfirm', 'pl_quizshort', 'pl_requestfailed', 'pl_res_close',
+        'pl_res_close_msg', 'pl_res_notyet', 'pl_res_notyet_msg', 'pl_res_passed', 'pl_res_passed_msg',
+        'pl_res_passmark', 'pl_res_perfect', 'pl_res_perfect_msg', 'pl_res_retrymany', 'pl_res_retryone',
+        'pl_retryconfirm', 'pl_retrynarration', 'pl_savefailed', 'pl_savepublish', 'pl_saving', 'pl_slide_n',
+        'pl_slideimage', 'pl_slidetitle', 'pl_unknownerror', 'pl_uploadbelow', 'pl_uploadfailed', 'pl_vo_alldone',
+        'pl_vodesc_credits', 'pl_vodesc_ownai', 'pl_voicecost_credits', 'pl_vofailed_many', 'pl_vofailed_one',
+        'pl_voicecost_ownai', 'pl_voiceover_ownai', 'pl_voiceover_perslide', 'pl_voiceoveroff', 'voicelang_ar_xa',
+        'voicelang_bg_bg', 'voicelang_bn_in', 'voicelang_ca_es', 'voicelang_cmn_cn', 'voicelang_cmn_tw',
+        'voicelang_cs_cz', 'voicelang_da_dk', 'voicelang_de_de', 'voicelang_el_gr', 'voicelang_en_au',
+        'voicelang_en_gb', 'voicelang_en_in', 'voicelang_en_us', 'voicelang_es_es', 'voicelang_es_us',
+        'voicelang_et_ee', 'voicelang_fi_fi', 'voicelang_fil_ph', 'voicelang_fr_ca', 'voicelang_fr_fr',
+        'voicelang_gu_in', 'voicelang_he_il', 'voicelang_hi_in', 'voicelang_hr_hr', 'voicelang_hu_hu',
+        'voicelang_id_id', 'voicelang_is_is', 'voicelang_it_it', 'voicelang_ja_jp', 'voicelang_kn_in',
+        'voicelang_ko_kr', 'voicelang_lt_lt', 'voicelang_lv_lv', 'voicelang_ml_in', 'voicelang_mr_in',
+        'voicelang_ms_my', 'voicelang_nb_no', 'voicelang_nl_be', 'voicelang_nl_nl', 'voicelang_pa_in',
+        'voicelang_pl_pl', 'voicelang_pt_br', 'voicelang_pt_pt', 'voicelang_ro_ro', 'voicelang_ru_ru',
+        'voicelang_sk_sk', 'voicelang_sl_si', 'voicelang_sr_rs', 'voicelang_sv_se', 'voicelang_sw_ke',
+        'voicelang_ta_in', 'voicelang_te_in', 'voicelang_th_th', 'voicelang_tr_tr', 'voicelang_uk_ua',
+        'voicelang_ur_in', 'voicelang_vi_vn', 'voicelang_yue_hk', 'voicestyle_aoede', 'voicestyle_charon',
+        'voicestyle_fenrir', 'voicestyle_kore', 'voicestyle_leda', 'voicestyle_orus', 'voicestyle_puck',
+        'voicestyle_zephyr'
     ];
 
     // ── Init ────────────────────────────────────────────────────────────────────
@@ -469,64 +483,61 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
      */
     function renderRouteSelection(app) {
         builderApp = app;
-        var html = '<div class="pe-builder pe-route-selection">';
-        html += '<div class="pe-builder-header">';
-        html += '<div class="pe-builder-icon">' + icon('sparkles') + '</div>';
-        html += '<div><p class="pe-builder-title">' + langStr('pl_pluginname') + '</p>';
-        html += '<p class="pe-builder-subtitle">' + langStr('pl_route_subtitle') + '</p></div>';
-        html += '</div>';
+        renderInto(app, 'player_routes', {}).then(function(shown) {
+            if (!shown) {
+                return shown;
+            }
+            document.getElementById('pe-route-product-btn').addEventListener('click', function() {
+                selectedMode = 'product';
+                renderProductBuilder(builderApp);
+            });
+            document.getElementById('pe-route-concept-btn').addEventListener('click', function() {
+                selectedMode = 'concept';
+                renderConceptBuilder(builderApp);
+            });
+            return shown;
+        }).catch(Notification.exception);
+    }
 
-        html += '<div class="pe-route-cards">';
+    /**
+     * Context shared by both builder forms.
+     *
+     * @param {number} slidecount number of slides the voiceover cost is shown for
+     * @param {string} imagehint how to change slide pictures
+     * @returns {object}
+     */
+    function builderContext(slidecount, imagehint) {
+        var style = selectedVoiceStyle || cfg.voiceStyle || 'Zephyr';
+        return {
+            editmode: !!(manifest && manifest.slides && manifest.slides.length),
+            languages: VOICE_LANGUAGE_OPTIONS.map(function(code) {
+                return {code: code, name: voiceLanguageName(code), selected: code === conceptSelectedLanguage};
+            }),
+            imagehint: imagehint,
+            enablevoiceover: !!cfg.enableVoiceover,
+            voicedesc: voPanelDesc(slidecount),
+            voices: VOICE_STYLE_OPTIONS.map(function(name) {
+                return {code: name, name: langStr('voicestyle_' + name.toLowerCase()), selected: name === style};
+            })
+        };
+    }
 
-        // Route 1 — Product Explainer
-        html += '<div class="pe-route-card" id="pe-route-product">';
-        html += '<div class="pe-route-card-icon pe-route-card-icon--product">' + icon('box') + '</div>';
-        html += '<p class="pe-route-card-title">' + langStr('pl_route_product_title') + '</p>';
-        html += '<p class="pe-route-card-desc">' + langStr('pl_route_product_desc') + '</p>';
-        html += '<ul class="pe-route-card-list">';
-        html += '<li>' + icon('check') + langStr('pl_route_product_li1') + '</li>';
-        html += '<li>' + icon('check') + langStr('pl_route_product_li2') + '</li>';
-        html += '<li>' + icon('check') + langStr('pl_route_li_voiceover') + '</li>';
-        html += '<li>' + icon('check') + langStr('pl_route_li_quiz') + '</li>';
-        html += '<li>' + icon('check') + langStr('pl_route_product_li5') + '</li>';
-        html += '</ul>';
-        html += '<button class="pe-btn pe-btn-primary pe-route-btn" id="pe-route-product-btn">' + icon('sparkles') + langStr('pl_route_product_btn') + '</button>';
-        html += '</div>';
-
-        // Route 2 — Concept Explainer
-        html += '<div class="pe-route-card" id="pe-route-concept">';
-        html += '<div class="pe-route-card-icon pe-route-card-icon--concept">' + icon('lightbulb') + '</div>';
-        html += '<p class="pe-route-card-title">' + langStr('pl_route_concept_title') + '</p>';
-        html += '<p class="pe-route-card-desc">' + langStr('pl_route_concept_desc') + '</p>';
-        html += '<ul class="pe-route-card-list">';
-        html += '<li>' + icon('check') + langStr('pl_route_concept_li1') + '</li>';
-        html += '<li>' + icon('check') + langStr('pl_route_concept_li2') + '</li>';
-        html += '<li>' + icon('check') + langStr('pl_route_li_voiceover') + '</li>';
-        html += '<li>' + icon('check') + langStr('pl_route_li_quiz') + '</li>';
-        html += '<li>' + icon('check') + langStr('pl_route_concept_li5') + '</li>';
-        html += '</ul>';
-        html += '<button class="pe-btn pe-btn-concept pe-route-btn" id="pe-route-concept-btn">' + icon('lightbulb') + langStr('pl_route_concept_btn') + '</button>';
-        html += '</div>';
-
-        html += '</div>'; // Pe-route-cards
-        html += '</div>'; // Pe-builder
-        app.innerHTML = html;
-
-        var productBtn = document.getElementById('pe-route-product-btn');
-        if (productBtn) {
- productBtn.addEventListener('click', function() {
-            selectedMode = 'product';
-            renderProductBuilder(builderApp);
-        });
-}
-
-        var conceptBtn = document.getElementById('pe-route-concept-btn');
-        if (conceptBtn) {
- conceptBtn.addEventListener('click', function() {
-            selectedMode = 'concept';
-            renderConceptBuilder(builderApp);
-        });
-}
+    /**
+     * Connect a builder form that has just been drawn.
+     *
+     * @param {Function} bindEvents binds the form's own controls
+     */
+    function builderDrawn(bindEvents) {
+        var backBtn = document.getElementById('pe-back-to-route');
+        if (backBtn) {
+            backBtn.addEventListener('click', function() {
+                renderRouteSelection(builderApp);
+            });
+        }
+        bindEvents();
+        if (manifest && manifest.slides && manifest.slides.length) {
+            showBuilderSlides();
+        }
     }
 
     /**
@@ -537,143 +548,18 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
         builderApp = app;
         selectedMode = 'product';
         conceptSelectedLanguage = cfg.voiceLanguage || 'en-AU'; // Shared var; product route must initialise it
-        var isEditMode = !!(manifest && manifest.slides && manifest.slides.length);
-        var html = '<div class="pe-builder">';
-
-        // Back button (not shown in edit mode)
-        if (!isEditMode) {
-            html += '<button class="pe-back-btn" id="pe-back-to-route">' + icon('chevL') + langStr('pl_changetype') + '</button>';
-        }
-
-        // Header
-        html += '<div class="pe-builder-header">';
-        html += '<div class="pe-builder-icon">' + icon('box') + '</div>';
-        html += '<div><p class="pe-builder-title">' + langStr('pl_product_title') + '</p>';
-        html += '<p class="pe-builder-subtitle">' + langStr('pl_product_subtitle') + '</p></div>';
-        html += '</div>';
-
-        // Product name
-        html += '<div class="pe-form-group">';
-        html += '<label class="pe-label" for="pe-product-name">' + langStr('pl_product_name') + '<span class="pe-label-required">*</span></label>';
-        html += '<input class="pe-input" id="pe-product-name" type="text" placeholder="' + langStr('pl_product_name_ph') + '" maxlength="120">';
-        html += '</div>';
-
-        // Language selector (same position as concept builder — after required fields, before optional content)
-        html += '<div class="pe-form-group">';
-        html += '<label class="pe-label" for="pe-product-language">' + langStr('pl_contentlanguage') + '</label>';
-        html += '<select class="pe-input" id="pe-product-language" style="cursor:pointer;">';
-        VOICE_LANGUAGE_OPTIONS.forEach(function(code) {
-            var sel = (code === conceptSelectedLanguage) ? ' selected' : '';
-            html += '<option value="' + code + '"' + sel + '>' + voiceLanguageName(code) + '</option>';
-        });
-        html += '</select>';
-        html += '</div>';
-
-        // Slide count
-        html += '<div class="pe-form-group pe-slide-count-group">';
-        html += '<label class="pe-label" for="pe-slide-count">' + langStr('pl_numslides') + '</label>';
-        html += '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">';
-        html += '<input type="number" class="pe-input" id="pe-slide-count" min="3" max="20" value="6" style="width:80px;text-align:center;">';
-        if (ownAi('text')) {
-            html += ownAiBadge();
-        } else {
-            html += '<span id="pe-slide-credits-hint" style="font-size:0.85rem;color:#374151;">' + langStr('pl_creditstogenerate', slideCredits(6)) + '</span>';
-        }
-        html += '<span style="font-size:0.8rem;color:#9ca3af;">' + (ownAi('voice') ? langStr('pl_voiceover_ownai')
-            : langStr('pl_voiceover_perslide', VO_CREDITS_PER_SLIDE)) + '</span>';
-        html += '</div>';
-        html += '</div>';
-
-        html += '<div class="pe-form-group">';
-        html += '<label class="pe-label" for="pe-quiz-count">' + langStr('pl_numquiz') + '</label>';
-        html += '<div style="display:flex;align-items:center;gap:12px;">';
-        html += '<input type="number" class="pe-input" id="pe-quiz-count" min="1" max="10" value="5" style="width:80px;text-align:center;">';
-        html += '<span style="font-size:0.85rem;color:#6b7280;">' + langStr('pl_quizrange') + '</span>';
-        html += '</div>';
-        html += '</div>';
-
-        // PDF upload
-        html += '<div class="pe-form-group">';
-        html += '<label class="pe-label">' + langStr('pl_product_doc') + '<span style="font-weight:400;color:#9ca3af;">' + langStr('pl_optional_doc') + '</span></label>';
-        html += '<div class="pe-upload-area" id="pe-doc-dropzone">';
-        html += '<svg class="pe-upload-icon" viewBox="0 0 24 24" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" fill="none"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg>';
-        html += '<p class="pe-upload-text">' + langStr('pl_upload_click') + '</p>';
-        html += '<p class="pe-upload-hint">' + langStr('pl_upload_hint') + '</p>';
-        html += '<p class="pe-upload-filename" id="pe-doc-filename" style="display:none"></p>';
-        html += '<input type="file" id="pe-doc-file-input" accept=".pdf,.docx,.doc,.txt" style="position:absolute;inset:0;opacity:0;cursor:pointer;">';
-        html += '</div>';
-        html += '</div>';
-
-        // Divider
-        html += '<div class="pe-divider"><div class="pe-divider-line"></div><span>' + langStr('pl_product_or_paste') + '</span><div class="pe-divider-line"></div></div>';
-
-        html += '<div class="pe-form-group">';
-        html += '<label class="pe-label">' + langStr('pl_product_yourcontent') + '<span style="font-weight:400;color:#9ca3af;">' + langStr('pl_optional') + '</span></label>';
-        html += '<p style="font-size:0.82rem;color:#6b7280;margin:0 0 8px 0;line-height:1.5;">';
-        html += langStr('pl_product_paste_help');
-        html += '</p>';
-        html += '<textarea class="pe-textarea" id="pe-paste-content" rows="6" placeholder="' + langStr('pl_product_paste_ph') + '"></textarea>';
-        html += '</div>';
-
-        // Generate button
-        html += '<div class="pe-actions-row">';
-        html += '<button class="pe-btn pe-btn-primary" id="pe-generate-btn">' + genBtnLabel(6) + '</button>';
-        html += '</div>';
-        html += '<div id="pe-generate-status"></div>';
-
-        // Slide preview
-        html += '<div id="pe-builder-slides" style="display:none">';
-        html += '<div class="pe-builder-slides-section">';
-        html += '<p class="pe-builder-slides-title">' + langStr('pl_previewcustomise') + '</p>';
-        html += '<div id="pe-builder-player-area"></div>';
-        html += '<p style="font-size:0.8rem;color:#6b7280;margin-top:10px;text-align:center;">' + langStr('pl_product_imagehint') + '</p>';
-        html += buildAddSlidePanel();
-        html += '<div id="pe-slidetext-editor" style="display:none"></div>';
-        html += '<div id="pe-narration-editor" style="display:none"></div>';
-        html += '<div id="pe-quiz-editor" style="display:none"></div>';
-        if (cfg.enableVoiceover) {
-            html += '<div class="pe-voiceover-panel" id="pe-vo-panel">';
-            html += '<div class="pe-voiceover-panel-icon">' + icon('headphones') + '</div>';
-            html += '<div class="pe-voiceover-panel-text">';
-            html += '<p class="pe-voiceover-panel-title">' + langStr('pl_vo_title') + '</p>';
-            html += '<p class="pe-voiceover-panel-desc" id="pe-vo-panel-desc">' + voPanelDesc(6) + '</p>';
-            html += '</div>';
-            var curStyle = selectedVoiceStyle || cfg.voiceStyle || 'Zephyr';
-            html += '<div style="margin:0 0 10px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">';
-            html += '<label style="font-size:0.82rem;font-weight:600;color:#374151;white-space:nowrap;">' + langStr('pl_voice') + '</label>';
-            html += '<select class="pe-input" id="pe-vo-voice-style" style="flex:1;min-width:200px;cursor:pointer;">';
-            VOICE_STYLE_OPTIONS.forEach(function(name) {
-                var sel = (name === curStyle) ? ' selected' : '';
-                html += '<option value="' + name + '"' + sel + '>' + langStr('voicestyle_' + name.toLowerCase()) + '</option>';
-            });
-            html += '</select>';
-            html += '</div>';
-            html += '<button class="pe-btn pe-btn-secondary pe-btn-sm" id="pe-vo-btn">' + icon('headphones') + langStr('pl_vo_genall') + '</button>';
-            html += '</div>';
-            html += '<div id="pe-vo-status" class="pe-voiceover-progress" style="display:none"></div>';
-        }
-        html += '<div class="pe-save-bar">';
-        html += '<button class="pe-btn pe-btn-secondary" id="pe-discard-btn">' + langStr('pl_cancel') + '</button>';
-        html += '<button class="pe-btn pe-btn-success" id="pe-save-btn">' + icon('save') + langStr('pl_savepublish') + '</button>';
-        html += '</div>';
-        html += '</div>';
-        html += '</div>';
-
-        html += '</div>';
-        app.innerHTML = html;
-
-        var backBtn = document.getElementById('pe-back-to-route');
-        if (backBtn) {
- backBtn.addEventListener('click', function() {
- renderRouteSelection(builderApp);
-});
-}
-
-        bindBuilderEvents();
-
-        if (manifest && manifest.slides && manifest.slides.length) {
-            showBuilderSlides();
-        }
+        renderInto(app, 'player_builder_product', Object.assign(builderContext(6, langStr('pl_product_imagehint')), {
+            ownaitext: ownAi('text'),
+            creditshint: langStr('pl_creditstogenerate', slideCredits(6)),
+            voicehint: ownAi('voice') ? langStr('pl_voiceover_ownai') : langStr('pl_voiceover_perslide', VO_CREDITS_PER_SLIDE),
+            generatelabel: langStr('pl_genslides', 6),
+            generatecost: genCost(6)
+        })).then(function(shown) {
+            if (shown) {
+                builderDrawn(bindBuilderEvents);
+            }
+            return shown;
+        }).catch(Notification.exception);
     }
 
     // Voice style options for Chirp3-HD voices
@@ -760,151 +646,15 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
         builderApp = app;
         selectedMode = 'concept';
         conceptSelectedLanguage = cfg.voiceLanguage || 'en-AU';
-        var isEditMode = !!(manifest && manifest.slides && manifest.slides.length);
-        var html = '<div class="pe-builder pe-concept-builder">';
-
-        // Back button (not shown in edit mode)
-        if (!isEditMode) {
-            html += '<button class="pe-back-btn" id="pe-back-to-route">' + icon('chevL') + langStr('pl_changetype') + '</button>';
-        }
-
-        // Header
-        html += '<div class="pe-builder-header">';
-        html += '<div class="pe-builder-icon pe-builder-icon--concept">' + icon('lightbulb') + '</div>';
-        html += '<div><p class="pe-builder-title">' + langStr('pl_concept_title') + '</p>';
-        html += '<p class="pe-builder-subtitle">' + langStr('pl_concept_subtitle') + '</p></div>';
-        html += '</div>';
-
-        // Concept name
-        html += '<div class="pe-form-group">';
-        html += '<label class="pe-label" for="pe-concept-name">' + langStr('pl_concept_name') + '<span class="pe-label-required">*</span></label>';
-        html += '<input class="pe-input" id="pe-concept-name" type="text" placeholder="' + langStr('pl_concept_name_ph') + '" maxlength="120">';
-        html += '</div>';
-
-        // Context
-        html += '<div class="pe-form-group">';
-        html += '<label class="pe-label" for="pe-concept-context">' + langStr('pl_concept_context') + '<span class="pe-label-required">*</span></label>';
-        html += '<input class="pe-input" id="pe-concept-context" type="text" placeholder="' + langStr('pl_concept_context_ph') + '" maxlength="200">';
-        html += '</div>';
-
-        // Target learner
-        html += '<div class="pe-form-group">';
-        html += '<label class="pe-label" for="pe-concept-role">' + langStr('pl_concept_role') + '<span class="pe-label-required">*</span></label>';
-        html += '<input class="pe-input" id="pe-concept-role" type="text" placeholder="' + langStr('pl_concept_role_ph') + '" maxlength="120">';
-        html += '</div>';
-
-        // Language selector (drives both content generation and voiceover)
-        html += '<div class="pe-form-group">';
-        html += '<label class="pe-label" for="pe-concept-language">' + langStr('pl_contentlanguage') + '</label>';
-        html += '<select class="pe-input" id="pe-concept-language" style="cursor:pointer;">';
-        VOICE_LANGUAGE_OPTIONS.forEach(function(code) {
-            var sel = (code === conceptSelectedLanguage) ? ' selected' : '';
-            html += '<option value="' + code + '"' + sel + '>' + voiceLanguageName(code) + '</option>';
-        });
-        html += '</select>';
-        html += '</div>';
-
-        // Learning objective (optional)
-        html += '<div class="pe-form-group">';
-        html += '<label class="pe-label" for="pe-concept-objective">' + langStr('pl_concept_objective') + '<span style="font-weight:400;color:#9ca3af;">' + langStr('pl_optional') + '</span></label>';
-        html += '<input class="pe-input" id="pe-concept-objective" type="text" placeholder="' + langStr('pl_concept_objective_ph') + '" maxlength="250">';
-        html += '</div>';
-
-        // Own content (optional)
-        html += '<div class="pe-form-group">';
-        html += '<label class="pe-label">' + langStr('pl_concept_owncontent') + '<span style="font-weight:400;color:#9ca3af;">' + langStr('pl_optional_doc') + '</span></label>';
-        html += '<div class="pe-upload-area" id="pe-concept-doc-dropzone">';
-        html += '<svg class="pe-upload-icon" viewBox="0 0 24 24" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" fill="none"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg>';
-        html += '<p class="pe-upload-text">' + langStr('pl_upload_click') + '</p>';
-        html += '<p class="pe-upload-hint">' + langStr('pl_upload_hint') + '</p>';
-        html += '<p class="pe-upload-filename" id="pe-concept-filename" style="display:none"></p>';
-        html += '<input type="file" id="pe-concept-file-input" accept=".pdf,.docx,.doc,.txt" style="position:absolute;inset:0;opacity:0;cursor:pointer;">';
-        html += '</div>';
-        html += '</div>';
-
-        html += '<div class="pe-divider"><div class="pe-divider-line"></div><span>' + langStr('pl_concept_or_paste') + '</span><div class="pe-divider-line"></div></div>';
-
-        html += '<div class="pe-form-group">';
-        html += '<label class="pe-label">' + langStr('pl_concept_refcontent') + '<span style="font-weight:400;color:#9ca3af;">' + langStr('pl_optional') + '</span></label>';
-        html += '<p style="font-size:0.82rem;color:#6b7280;margin:0 0 8px 0;line-height:1.5;">';
-        html += langStr('pl_concept_paste_help');
-        html += '</p>';
-        html += '<textarea class="pe-textarea" id="pe-concept-paste" rows="6" placeholder="' + langStr('pl_concept_paste_ph') + '"></textarea>';
-        html += '</div>';
-
-        html += '<div class="pe-form-group">';
-        html += '<label class="pe-label" for="pe-concept-quiz-count">' + langStr('pl_numquiz') + '</label>';
-        html += '<div style="display:flex;align-items:center;gap:12px;">';
-        html += '<input type="number" class="pe-input" id="pe-concept-quiz-count" min="1" max="10" value="5" style="width:80px;text-align:center;">';
-        html += '<span style="font-size:0.85rem;color:#6b7280;">' + langStr('pl_quizrange') + '</span>';
-        html += '</div>';
-        html += '</div>';
-
-        // Credits note
-        html += '<div class="pe-concept-credits-note">';
-        html += icon('zap') + '<span>' + conceptCostNote() + '</span>';
-        html += '</div>';
-
-        // Generate button
-        html += '<div class="pe-actions-row">';
-        html += '<button class="pe-btn pe-btn-concept" id="pe-concept-generate-btn">' + icon('sparkles') + langStr('pl_genconcept') + ' <span class="pe-credit-badge">' + conceptBadge() + '</span></button>';
-        html += '</div>';
-        html += '<div id="pe-concept-generate-status"></div>';
-        html += '<div id="pe-concept-image-progress" style="display:none;margin-top:8px;"></div>';
-
-        // Slide preview
-        html += '<div id="pe-builder-slides" style="display:none">';
-        html += '<div class="pe-builder-slides-section">';
-        html += '<p class="pe-builder-slides-title">' + langStr('pl_previewcustomise') + '</p>';
-        html += '<div id="pe-builder-player-area"></div>';
-        html += '<p style="font-size:0.8rem;color:#6b7280;margin-top:10px;text-align:center;">' + langStr('pl_concept_imagehint') + '</p>';
-        html += buildAddSlidePanel();
-        html += '<div id="pe-slidetext-editor" style="display:none"></div>';
-        html += '<div id="pe-narration-editor" style="display:none"></div>';
-        html += '<div id="pe-quiz-editor" style="display:none"></div>';
-        if (cfg.enableVoiceover) {
-            html += '<div class="pe-voiceover-panel" id="pe-vo-panel">';
-            html += '<div class="pe-voiceover-panel-icon">' + icon('headphones') + '</div>';
-            html += '<div class="pe-voiceover-panel-text">';
-            html += '<p class="pe-voiceover-panel-title">' + langStr('pl_vo_title') + '</p>';
-            html += '<p class="pe-voiceover-panel-desc" id="pe-vo-panel-desc">' + voPanelDesc(7) + '</p>';
-            html += '</div>';
-            var curStyleC = selectedVoiceStyle || cfg.voiceStyle || 'Zephyr';
-            html += '<div style="margin:0 0 10px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">';
-            html += '<label style="font-size:0.82rem;font-weight:600;color:#374151;white-space:nowrap;">' + langStr('pl_voice') + '</label>';
-            html += '<select class="pe-input" id="pe-vo-voice-style" style="flex:1;min-width:200px;cursor:pointer;">';
-            VOICE_STYLE_OPTIONS.forEach(function(name) {
-                var sel = (name === curStyleC) ? ' selected' : '';
-                html += '<option value="' + name + '"' + sel + '>' + langStr('voicestyle_' + name.toLowerCase()) + '</option>';
-            });
-            html += '</select>';
-            html += '</div>';
-            html += '<button class="pe-btn pe-btn-secondary pe-btn-sm" id="pe-vo-btn">' + icon('headphones') + langStr('pl_vo_genall') + '</button>';
-            html += '</div>';
-            html += '<div id="pe-vo-status" class="pe-voiceover-progress" style="display:none"></div>';
-        }
-        html += '<div class="pe-save-bar">';
-        html += '<button class="pe-btn pe-btn-secondary" id="pe-discard-btn">' + langStr('pl_cancel') + '</button>';
-        html += '<button class="pe-btn pe-btn-success" id="pe-save-btn">' + icon('save') + langStr('pl_savepublish') + '</button>';
-        html += '</div>';
-        html += '</div>';
-        html += '</div>';
-
-        html += '</div>';
-        app.innerHTML = html;
-
-        var backBtn = document.getElementById('pe-back-to-route');
-        if (backBtn) {
- backBtn.addEventListener('click', function() {
- renderRouteSelection(builderApp);
-});
-}
-
-        bindConceptBuilderEvents();
-
-        if (manifest && manifest.slides && manifest.slides.length && manifest.mode === 'concept') {
-            showBuilderSlides();
-        }
+        renderInto(app, 'player_builder_concept', Object.assign(builderContext(7, langStr('pl_concept_imagehint')), {
+            costnote: conceptCostNote(),
+            generatecost: conceptBadge()
+        })).then(function(shown) {
+            if (shown) {
+                builderDrawn(bindConceptBuilderEvents);
+            }
+            return shown;
+        }).catch(Notification.exception);
     }
 
     /**
@@ -1095,7 +845,7 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
     function extractDocumentFile(file) {
         var status = document.getElementById('pe-generate-status');
         if (status) {
- status.innerHTML = '<div class="pe-status-msg pe-status-info">' + langStr('pl_extracting') + '</div>';
+ setStatus(status, 'info', langStr('pl_extracting'), false);
 }
 
         var reader = new FileReader();
@@ -1110,17 +860,17 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
                 if (data && data.success && data.text) {
                     uploadedDocContent = data.text;
                     if (status) {
-                        status.innerHTML = '<div class="pe-status-msg pe-status-success">' + langStr('pl_extracted_product') + '</div>';
+                        setStatus(status, 'success', langStr('pl_extracted_product'), false);
                     }
                 } else {
                     uploadedDocContent = '';
                     if (status) {
-                        status.innerHTML = '<div class="pe-status-msg pe-status-error">' + langStr('pl_extractfailed', escHtml(data && data.error ? data.error : langStr('pl_unknownerror'))) + '</div>';
+                        setStatus(status, 'error', langStr('pl_extractfailed', data && data.error ? data.error : langStr('pl_unknownerror')), false);
                     }
                 }
             }, function(err) {
                 if (status) {
- status.innerHTML = '<div class="pe-status-msg pe-status-error">' + langStr('pl_uploadfailed', escHtml(err)) + '</div>';
+ setStatus(status, 'error', langStr('pl_uploadfailed', err), false);
 }
             });
         };
@@ -1134,7 +884,7 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
     function extractConceptDocumentFile(file) {
         var status = document.getElementById('pe-concept-generate-status');
         if (status) {
- status.innerHTML = '<div class="pe-status-msg pe-status-info">' + langStr('pl_extracting') + '</div>';
+ setStatus(status, 'info', langStr('pl_extracting'), false);
 }
 
         var reader = new FileReader();
@@ -1149,17 +899,17 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
                 if (data && data.success && data.text) {
                     conceptUploadedDocContent = data.text;
                     if (status) {
-                        status.innerHTML = '<div class="pe-status-msg pe-status-success">' + langStr('pl_extracted_concept') + '</div>';
+                        setStatus(status, 'success', langStr('pl_extracted_concept'), false);
                     }
                 } else {
                     conceptUploadedDocContent = '';
                     if (status) {
-                        status.innerHTML = '<div class="pe-status-msg pe-status-error">' + langStr('pl_extractfailed', escHtml(data && data.error ? data.error : langStr('pl_unknownerror'))) + '</div>';
+                        setStatus(status, 'error', langStr('pl_extractfailed', data && data.error ? data.error : langStr('pl_unknownerror')), false);
                     }
                 }
             }, function(err) {
                 if (status) {
- status.innerHTML = '<div class="pe-status-msg pe-status-error">' + langStr('pl_uploadfailed', escHtml(err)) + '</div>';
+ setStatus(status, 'error', langStr('pl_uploadfailed', err), false);
 }
             });
         };
@@ -1285,32 +1035,42 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
         });
     }
 
-    // Build the inner HTML for an image column that has a successfully loaded image.
     /**
+     * Context for the player_slide_image template in the slide editor.
      *
-     * @param {*} slideIdx
-     * @param {*} imageUrl
+     * @param {number} slideIdx slide index
+     * @param {object} picture values that differ from an empty column with the teacher's buttons
+     * @returns {object}
      */
-    function buildImageColInner(slideIdx, imageUrl) {
-        return '<img src="' + escHtml(imageUrl) + '" alt="' + langStr('pl_slideimage') + '" style="max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;">'
-            + buildRegenOverlay(slideIdx);
+    function slideImageContext(slideIdx, picture) {
+        var slide = manifest && manifest.slides && manifest.slides[slideIdx];
+        return Object.assign({
+            idx: slideIdx,
+            imageurl: '',
+            imagealt: langStr('pl_slideimage'),
+            imagestyle: '',
+            imageloading: false,
+            imageerror: '',
+            imageempty: '',
+            overlay: true,
+            changeonly: false,
+            hasprompt: !!(slide && slide.imagePrompt),
+            regencost: ownAi('image') ? langStr('pl_ownai_short') : langStr('pl_ncredits', 2)
+        }, picture);
     }
 
-    // Build the overlay bar shown at the bottom of the image column in builder mode.
     /**
+     * Show a newly made picture in a slide's picture column.
      *
-     * @param {*} slideIdx
+     * @param {HTMLElement} el the picture column
+     * @param {number} slideIdx slide index
+     * @param {string} url picture address
      */
-    function buildRegenOverlay(slideIdx) {
-        var slide = manifest && manifest.slides && manifest.slides[slideIdx];
-        var html = '<div class="pe-slide-img-overlay">'
-            + '<button class="pe-slide-img-upload-btn">' + icon('upload') + ' ' + langStr('pl_uploadimage') + '<input type="file" class="pe-img-file-input" data-slide="' + slideIdx + '" accept="image/*"></button>';
-        if (slide && slide.imagePrompt) {
-            html += '<button class="pe-slide-img-regen-btn" data-slide="' + slideIdx + '" data-action="regen-image">' + icon('sparkles') + ' ' + langStr('pl_newimage') + ' <span class="pe-img-credit-pill">' + (ownAi('image') ? langStr('pl_ownai_short') : langStr('pl_ncredits', 2)) + '</span></button>';
-        }
-        html += '<button class="pe-slide-img-toggle-btn pe-slide-img-toggle-btn--remove" data-slide="' + slideIdx + '" data-action="remove-image">' + icon('x') + ' ' + langStr('pl_remove') + '</button>'
-            + '</div>';
-        return html;
+    function showNewImage(el, slideIdx, url) {
+        renderInto(el, 'player_slide_image', slideImageContext(slideIdx, {
+            imageurl: url,
+            imagestyle: 'max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;'
+        }));
     }
 
     /**
@@ -1351,7 +1111,7 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
         var progressEl = document.getElementById('pe-concept-image-progress');
         if (progressEl) {
             progressEl.style.display = 'block';
-            progressEl.innerHTML = '<div class="pe-status-msg pe-status-info">' + spinner() + langStr('pl_genimages_progress', {done: 0, total: total}) + '</div>';
+            setStatus(progressEl, 'info', langStr('pl_genimages_progress', {done: 0, total: total}), true);
         }
 
         /**
@@ -1361,7 +1121,7 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
             if (idx >= total) {
                 setGenerationRunning(false);
                 if (progressEl) {
-                    progressEl.innerHTML = '<div class="pe-status-msg pe-status-success">' + langStr('pl_genimages_done', total) + '</div>';
+                    setStatus(progressEl, 'success', langStr('pl_genimages_done', total), false);
                     setTimeout(function() {
  if (progressEl) {
  progressEl.style.display = 'none';
@@ -1379,7 +1139,7 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
             }
 
             if (progressEl) {
-                progressEl.innerHTML = '<div class="pe-status-msg pe-status-info">' + spinner() + langStr('pl_genimage_n', {n: idx + 1, total: total}) + '</div>';
+                setStatus(progressEl, 'info', langStr('pl_genimage_n', {n: idx + 1, total: total}), true);
             }
 
             var currentIdx = idx;
@@ -1393,7 +1153,7 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
                     var imgContainer = document.getElementById('pe-slide-img-' + currentIdx);
                     if (imgContainer) {
                         imgContainer.className = 'pe-slide-image-col';
-                        imgContainer.innerHTML = buildImageColInner(currentIdx, data.imageUrl);
+                        showNewImage(imgContainer, currentIdx, data.imageUrl);
                     }
                 }
                 idx++;
@@ -1409,38 +1169,19 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
     /**
      *
      */
-    function renderNarrationEditorHTML() {
-        if (!manifest || !manifest.slides) {
- return '';
-}
-        var slides = manifest.slides;
-        var chevDown = '<svg viewBox="0 0 24 24" width="16" height="16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" fill="none"><polyline points="6 9 12 15 18 9"/></svg>';
-        var html = '<div class="pe-narration-editor">';
-        html += '<div class="pe-narration-header" id="pe-narration-header">';
-        html += '<div class="pe-narration-header-left">';
-        html += '<span class="pe-narration-header-icon">' + icon('edit') + '</span>';
-        html += '<div>';
-        html += '<p class="pe-narration-title">' + langStr('pl_narration_title') + '</p>';
-        html += '<p class="pe-narration-desc">' + (ownAi('voice') ? langStr('pl_narration_desc_ownai') : langStr('pl_narration_desc_credits')) + '</p>';
-        html += '</div>';
-        html += '</div>';
-        html += '<button class="pe-narration-toggle-btn" id="pe-narration-toggle-btn" type="button">' + chevDown + '<span>' + langStr('pl_expand') + '</span></button>';
-        html += '</div>';
-        html += '<div class="pe-narration-body" id="pe-narration-body" style="display:none">';
-        for (var i = 0; i < slides.length; i++) {
-            var slide = slides[i];
-            var text = buildVoiceoverText(slide);
-            html += '<div class="pe-narration-slide-item">';
-            html += '<p class="pe-narration-slide-label">' + langStr('pl_slidetitle', {n: i + 1, title: escHtml(slide.title || '')}) + '</p>';
-            html += '<textarea class="pe-narration-ta" data-narration-idx="' + i + '" rows="4">' + escHtml(text) + '</textarea>';
-            html += '<p role="status" id="pe-narration-state-' + i + '">' + (narration.incomplete(slide) ? langStr('pl_narration_incomplete') : '') + '</p>';
-            html += '<button type="button" class="pe-btn pe-btn-secondary pe-btn-sm" data-narration-auto="' + i + '">' + langStr('pl_useslidetext') + '</button> ';
-            html += '<label><input type="checkbox" data-narration-omit="' + i + '"' + (slide.narrationOmitted ? ' checked' : '') + '> ' + langStr('pl_omitnarration') + '</label>';
-            html += '</div>';
-        }
-        html += '</div>';
-        html += '</div>';
-        return html;
+    function narrationEditorContext() {
+        return {
+            ownaivoice: ownAi('voice'),
+            slides: manifest.slides.map(function(slide, i) {
+                return {
+                    idx: i,
+                    label: langStr('pl_slidetitle', {n: i + 1, title: txt(slide.title)}),
+                    text: buildVoiceoverText(slide),
+                    state: narration.incomplete(slide) ? langStr('pl_narration_incomplete') : '',
+                    omitted: !!slide.narrationOmitted
+                };
+            })
+        };
     }
 
     /**
@@ -1621,45 +1362,28 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
     /**
      *
      */
-    function renderSlideTextEditorHTML() {
-        if (!manifest || !manifest.slides) {
- return '';
-}
-        var chevDown = '<svg viewBox="0 0 24 24" width="16" height="16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" fill="none"><polyline points="6 9 12 15 18 9"/></svg>';
-        var html = '<div class="pe-narration-editor">';
-        html += '<div class="pe-narration-header">';
-        html += '<div class="pe-narration-header-left">';
-        html += '<span class="pe-narration-header-icon">' + icon('edit') + '</span>';
-        html += '<div>';
-        html += '<p class="pe-narration-title">' + langStr('pl_slidetext_title') + '</p>';
-        html += '<p class="pe-narration-desc">' + langStr('pl_slidetext_desc') + '</p>';
-        if (!cfg.enableVoiceover) {
-            var settingsUrl = (cfg.ajaxUrl || '').replace(/\/mod\/productexplainer\/ajax\.php.*$/, '/course/modedit.php?update=' + encodeURIComponent(cfg.cmid));
-            html += '<p class="pe-narration-desc">' + langStr('pl_voiceoveroff', escHtml(settingsUrl)) + '</p>';
-        }
-        html += '</div>';
-        html += '</div>';
-        html += '<button class="pe-narration-toggle-btn" id="pe-slidetext-toggle-btn" type="button">' + chevDown + '<span>' + langStr('pl_expand') + '</span></button>';
-        html += '</div>';
-        html += '<div class="pe-narration-body" id="pe-slidetext-body" style="display:none">';
-        manifest.slides.forEach(function(slide, i) {
-            var fields = collectSlideTextFields(slide || {});
-            html += '<div class="pe-narration-slide-item">';
-            html += '<p class="pe-narration-slide-label" style="font-weight:700;">' + langStr('pl_slidetitle', {n: i + 1, title: escHtml((slide && slide.title) || '')}) + '</p>';
-            if (!fields.length) {
-                html += '<p class="pe-narration-desc">' + langStr('pl_noeditabletext') + '</p>';
-            }
-            fields.forEach(function(f) {
-                var rows = Math.min(8, Math.max(1, Math.ceil(f.value.length / 90)));
-                html += '<label class="pe-narration-slide-label" style="display:block;margin-top:8px;">' + escHtml(f.label) + '</label>';
-                html += '<textarea class="pe-slidetext-ta" rows="' + rows + '" data-slide="' + i + '" data-path="'
-                    + escHtml(JSON.stringify(f.path)) + '">' + escHtml(f.value) + '</textarea>';
-            });
-            html += '</div>';
-        });
-        html += '</div>';
-        html += '</div>';
-        return html;
+    function slideTextEditorContext() {
+        var settingsUrl = (cfg.ajaxUrl || '').replace(/\/mod\/productexplainer\/ajax\.php.*$/, '/course/modedit.php?update=' + encodeURIComponent(cfg.cmid));
+        return {
+            voiceoveroff: cfg.enableVoiceover ? false : langStr('pl_voiceoveroff', escHtml(settingsUrl)),
+            slides: manifest.slides.map(function(slide, i) {
+                var fields = collectSlideTextFields(slide || {});
+                return {
+                    idx: i,
+                    label: langStr('pl_slidetitle', {n: i + 1, title: txt(slide && slide.title)}),
+                    nofields: !fields.length,
+                    fields: fields.map(function(f, j) {
+                        return {
+                            fieldid: 'pe-slidetext-' + i + '-' + j,
+                            name: f.label,
+                            rows: Math.min(8, Math.max(1, Math.ceil(f.value.length / 90))),
+                            path: JSON.stringify(f.path),
+                            value: f.value
+                        };
+                    })
+                };
+            })
+        };
     }
 
     /**
@@ -1669,14 +1393,15 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
     function refreshBuilderPreviewKeepingSlide(idx) {
         var playerArea = document.getElementById('pe-builder-player-area');
         if (!playerArea || !manifest) {
- return;
-}
-        renderPlayerHTML(playerArea, true);
-        if (idx > 0 && idx < manifest.slides.length) {
-            currentSlide = idx;
-            showSlide(idx, manifest.slides.length, false);
+            return;
         }
-        updateVideoBuilderBar();
+        renderPlayerHTML(playerArea, true).then(function(shown) {
+            if (shown && idx > 0 && idx < manifest.slides.length) {
+                currentSlide = idx;
+                showSlide(idx, manifest.slides.length, false);
+            }
+            return shown;
+        }).catch(Notification.exception);
     }
 
     /**
@@ -1735,50 +1460,27 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
     /**
      *
      */
-    function renderQuizEditorHTML() {
-        if (!manifest || !manifest.quizQuestions || !manifest.quizQuestions.length) {
- return '';
-}
-        var qs = manifest.quizQuestions;
+    function quizEditorContext() {
         var letters = ['A', 'B', 'C', 'D'];
-        var chevDown = '<svg viewBox="0 0 24 24" width="16" height="16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" fill="none"><polyline points="6 9 12 15 18 9"/></svg>';
-        var html = '<div class="pe-narration-editor">';
-        html += '<div class="pe-narration-header" id="pe-quiz-editor-header">';
-        html += '<div class="pe-narration-header-left">';
-        html += '<span class="pe-narration-header-icon">' + icon('clipboard') + '</span>';
-        html += '<div>';
-        html += '<p class="pe-narration-title">' + langStr('pl_quizedit_title') + '</p>';
-        html += '<p class="pe-narration-desc">' + langStr('pl_quizedit_desc') + '</p>';
-        html += '</div>';
-        html += '</div>';
-        html += '<button class="pe-narration-toggle-btn" id="pe-quiz-editor-toggle" type="button">' + chevDown + '<span>' + langStr('pl_expand') + '</span></button>';
-        html += '</div>';
-        html += '<div class="pe-narration-body" id="pe-quiz-editor-body" style="display:none">';
-        for (var qi = 0; qi < qs.length; qi++) {
-            var q = qs[qi];
-            html += '<div class="pe-quiz-edit-item">';
-            html += '<p class="pe-narration-slide-label">' + langStr('pl_questionn', qi + 1) + '</p>';
-            html += '<textarea class="pe-narration-ta pe-quiz-edit-qtext" data-qi="' + qi + '" rows="2" placeholder="' + langStr('pl_questiontext') + '">' + escHtml(q.question || '') + '</textarea>';
-            html += '<div class="pe-quiz-edit-options">';
-            for (var oi = 0; oi < 4; oi++) {
-                var isCorrect = (q.correctAnswer === oi);
-                var optVal = (q.options && q.options[oi]) ? q.options[oi] : '';
-                html += '<div class="pe-quiz-edit-opt-row">';
-                html += '<label class="pe-quiz-edit-correct-wrap" title="' + langStr('pl_markcorrect') + '">';
-                html += '<input type="radio" name="pe-qcorrect-' + qi + '" class="pe-quiz-edit-correct" data-qi="' + qi + '" data-oi="' + oi + '"' + (isCorrect ? ' checked' : '') + '>';
-                html += '</label>';
-                html += '<span class="pe-quiz-edit-letter' + (isCorrect ? ' pe-quiz-edit-letter-correct' : '') + '">' + letters[oi] + '</span>';
-                html += '<input type="text" class="pe-quiz-edit-optinput" data-qi="' + qi + '" data-oi="' + oi + '" value="' + escHtml(optVal) + '" placeholder="' + langStr('pl_optionletter', letters[oi]) + '">';
-                html += '</div>';
-            }
-            html += '</div>';
-            html += '<label class="pe-narration-slide-label" style="margin-top:8px;display:block;">' + langStr('pl_feedbacklabel') + '</label>';
-            html += '<textarea class="pe-narration-ta pe-quiz-edit-feedback" data-qi="' + qi + '" rows="2" placeholder="' + langStr('pl_feedback_ph') + '">' + escHtml(q.explanation || '') + '</textarea>';
-            html += '</div>';
-        }
-        html += '</div>';
-        html += '</div>';
-        return html;
+        return {
+            questions: manifest.quizQuestions.map(function(q, qi) {
+                return {
+                    qi: qi,
+                    label: langStr('pl_questionn', qi + 1),
+                    question: txt(q.question),
+                    explanation: txt(q.explanation),
+                    options: letters.map(function(letter, oi) {
+                        return {
+                            oi: oi,
+                            letter: letter,
+                            correct: q.correctAnswer === oi,
+                            value: txt(q.options && q.options[oi]),
+                            placeholder: langStr('pl_optionletter', letter)
+                        };
+                    })
+                };
+            })
+        };
     }
 
     /**
@@ -1886,118 +1588,6 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
     }
 
     // ── Custom slide renderers ────────────────────────────────────────────────
-
-    /**
-     *
-     * @param {*} slide
-     * @param {*} idx
-     * @param {*} isBuilderPreview
-     */
-    function renderVideoSlide(slide, idx, isBuilderPreview) {
-        var active = (idx === currentSlide) ? ' pe-active' : '';
-        var html = '<div class="pe-slide' + active + '" id="pe-slide-' + idx + '">';
-        html += '<div class="pe-slide-inner pe-custom-slide-inner pe-video-slide-inner">';
-        // V1.0.71 FIX-HEADING-CONSISTENCY: Show "Slide X • Title" same as all other slide types
-        html += '<p class="pe-slide-title">' + cxLabel('slide') + ' ' + (idx + 1)
-            + (slide.title ? ' &bull; ' + escHtml(slide.title) : '') + '</p>';
-        var embedUrl = youtubeEmbedUrl(slide.videoUrl || '');
-        var isMustWatch = !isBuilderPreview && !!slide.mustWatchVideo;
-        if (isMustWatch && embedUrl) {
-            // Enablejsapi=1 — allows postMessage events; controls=0 — hides seek bar so students can't skip to end
-            embedUrl += (embedUrl.indexOf('?') >= 0 ? '&' : '?') + 'enablejsapi=1&controls=0';
-        }
-        if (embedUrl) {
-            var iframeId = isMustWatch ? (' id="pe-video-iframe-' + idx + '"') : '';
-            html += '<div class="pe-video-ratio-box"><iframe class="pe-video-iframe"' + iframeId + ' src="' + escHtml(embedUrl) + '" frameborder="0" allow="autoplay; fullscreen" allowfullscreen></iframe></div>';
-            if (isMustWatch) {
-                html += '<div class="pe-must-watch-banner" id="pe-must-watch-banner-' + idx + '">';
-                html += icon('lock') + '<span>' + langStr('pl_mustwatch_banner') + '</span>';
-                html += '</div>';
-            }
-        } else {
-            html += '<p class="pe-custom-slide-error">' + icon('alert') + ' ' + langStr('pl_novalidurl') + '</p>';
-        }
-        html += '</div></div>';
-        return html;
-    }
-
-    /**
-     *
-     * @param {*} slide
-     * @param {*} idx
-     * @param {*} isBuilderPreview
-     */
-    function renderImageSlide(slide, idx, isBuilderPreview) {
-        var active = (idx === currentSlide) ? ' pe-active' : '';
-        var html = '<div class="pe-slide' + active + '" id="pe-slide-' + idx + '">';
-        html += '<div class="pe-slide-inner pe-custom-slide-inner pe-image-slide-inner">';
-        // V1.0.71 FIX-HEADING-CONSISTENCY: Show "Slide X • Title" same as all other slide types
-        html += '<p class="pe-slide-title">' + cxLabel('slide') + ' ' + (idx + 1)
-            + (slide.title ? ' &bull; ' + escHtml(slide.title) : '') + '</p>';
-        if (slide.imageUrl) {
-            html += '<div class="pe-image-slide-img-wrap"><img src="' + escHtml(slide.imageUrl) + '" alt="' + escHtml(slide.title || langStr('pl_slideimage')) + '"></div>';
-        } else {
-            html += '<div class="pe-image-slide-img-wrap pe-image-slide-empty">' + icon('image') + '<span>' + (isBuilderPreview ? langStr('pl_uploadbelow') : langStr('pl_noimage')) + '</span></div>';
-        }
-        if (isBuilderPreview) {
-            // V1.0.71 FIX-IMAGE-BTN-ORDER: Remove Image → Upload Image → Remove Slide
-            html += '<div class="pe-custom-slide-actions">';
-            if (slide.imageUrl) {
-                html += '<button class="pe-custom-slide-delete-btn pe-custom-remove-img-btn" data-slide="' + idx + '" data-action="remove-custom-image">' + icon('x') + ' ' + langStr('pl_removeimage') + '</button>';
-            }
-            html += '<label class="pe-slide-img-upload-btn pe-custom-upload-label" style="cursor:pointer;position:relative;overflow:hidden;">'
-                + icon('upload') + ' ' + langStr('pl_uploadimage_btn')
-                + '<input type="file" class="pe-img-file-input" data-slide="' + idx + '" accept="image/*" style="position:absolute;inset:0;opacity:0;cursor:pointer;font-size:100px;">'
-                + '</label>';
-            html += '<button class="pe-custom-slide-delete-btn" data-slide="' + idx + '" data-action="delete-custom-slide">' + icon('x') + ' ' + langStr('pl_removeslide') + '</button>';
-            html += '</div>';
-        }
-        html += '</div></div>';
-        return html;
-    }
-
-    // Builds the "Add a slide" panel HTML (shared by both builders).
-    /**
-     *
-     */
-    function buildAddSlidePanel() {
-        var h = '<div class="pe-add-slide-panel" id="pe-add-slide-panel">';
-        h += '<div class="pe-add-slide-header">';
-        h += '<span class="pe-add-slide-label">' + icon('plus') + langStr('pl_addslide') + '</span>';
-        h += '<button class="pe-add-slide-type-btn" id="pe-show-add-video" type="button">' + icon('video') + langStr('pl_videoslide') + '</button>';
-        h += '<button class="pe-add-slide-type-btn" id="pe-show-add-image" type="button">' + icon('image') + langStr('pl_imageslide') + '</button>';
-        h += '</div>';
-        // Video form
-        h += '<div class="pe-add-slide-form" id="pe-add-video-form" style="display:none">';
-        h += '<div class="pe-add-slide-form-fields">';
-        h += '<input class="pe-input" id="pe-add-video-url" type="url" placeholder="' + langStr('pl_youtubeurl_ph') + '">';
-        h += '<input class="pe-input" id="pe-add-video-title" type="text" placeholder="' + langStr('pl_optionaltitle') + '">';
-        h += '<label class="pe-add-video-mustwatch-label">';
-        h += '<input type="checkbox" id="pe-add-video-mustwatch"> ';
-        h += icon('lock') + ' ' + langStr('pl_mustwatch');
-        h += '</label>';
-        h += '</div>';
-        h += '<div class="pe-add-slide-form-btns">';
-        h += '<button class="pe-btn pe-btn-primary pe-btn-sm" id="pe-add-video-confirm" type="button">' + langStr('pl_addvideoslide') + '</button>';
-        h += '<button class="pe-btn pe-btn-secondary pe-btn-sm" id="pe-add-video-cancel" type="button">' + langStr('pl_cancel') + '</button>';
-        h += '</div></div>';
-        // Image form
-        h += '<div class="pe-add-slide-form" id="pe-add-image-form" style="display:none">';
-        h += '<div class="pe-add-slide-form-fields">';
-        h += '<input class="pe-input" id="pe-add-image-title" type="text" placeholder="' + langStr('pl_optionaltitle') + '">';
-        h += '<label class="pe-slide-img-upload-btn" style="cursor:pointer;position:relative;overflow:hidden;">'
-            + icon('upload') + ' ' + langStr('pl_chooseimage')
-            + '<input id="pe-add-image-file" type="file" accept="image/*" style="position:absolute;inset:0;opacity:0;cursor:pointer;font-size:100px;">'
-            + '</label>';
-        h += '<span class="pe-add-image-filename" id="pe-add-image-filename"></span>';
-        h += '</div>';
-        h += '<div class="pe-add-slide-form-btns">';
-        h += '<button class="pe-btn pe-btn-primary pe-btn-sm" id="pe-add-image-confirm" type="button">' + langStr('pl_addimageslide') + '</button>';
-        h += '<button class="pe-btn pe-btn-secondary pe-btn-sm" id="pe-add-image-cancel" type="button">' + langStr('pl_cancel') + '</button>';
-        h += '</div></div>';
-        h += '</div>';
-        return h;
-    }
 
     // Binds all events for the add-slide panel — call once after DOM is built.
     /**
@@ -2154,11 +1744,13 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
  fn.textContent = '';
 }
                 hideAllForms();
-                showBuilderSlides();
-                // Auto-apply pre-selected image immediately — shows blob preview without re-upload
-                if (capturedFile) {
-                    handleSlideImageUpload(insertAtI, capturedFile);
-                }
+                showBuilderSlides().then(function() {
+                    // Auto-apply pre-selected image immediately — shows blob preview without re-upload
+                    if (capturedFile) {
+                        handleSlideImageUpload(insertAtI, capturedFile);
+                    }
+                    return null;
+                }).catch(Notification.exception);
             });
         }
     }
@@ -2171,78 +1763,80 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
         if (!bar) {
  return;
 }
-        if (!manifest || !manifest.slides) {
- bar.style.display = 'none'; return;
-}
-        var slide = manifest.slides[currentSlide];
+        var slide = manifest && manifest.slides && manifest.slides[currentSlide];
         if (!slide || slide.type !== 'pe-video-slide') {
- bar.style.display = 'none'; return;
-}
-        var idx = currentSlide;
-        var mwBadge = slide.mustWatchVideo
-            ? '<span class="pe-vbb-mustwatch">' + icon('lock') + ' ' + langStr('pl_mustwatch_badge') + '</span>'
-            : '';
-        var html = '<div class="pe-vbb-left">' + icon('video') + '<span class="pe-vbb-title">' + escHtml(slide.title || langStr('pl_videoslide_default')) + '</span>' + mwBadge + '</div>';
-        html += '<div class="pe-vbb-right">';
-        html += '<button class="pe-vbb-delete-btn" data-slide="' + idx + '" data-action="delete-custom-slide">' + icon('x') + ' ' + langStr('pl_remove') + '</button>';
-        html += '</div>';
+            // Also cancels a render that has not finished.
+            renderTokens.set(bar, (renderTokens.get(bar) || 0) + 1);
+            bar.style.display = 'none';
+            return;
+        }
         // Inline edit panel — always visible when on a video slide in builder mode
-        html += '<div class="pe-edit-video-panel" id="pe-edit-video-panel-' + idx + '">';
-        html += '<p class="pe-edit-video-panel-heading">' + icon('edit') + ' ' + langStr('pl_editvideoslide') + '</p>';
-        html += '<div class="pe-edit-video-fields">';
-        html += '<label class="pe-edit-video-field-label">' + langStr('pl_youtubeurl') + '</label>';
-        html += '<input class="pe-input" id="pe-edit-video-url-' + idx + '" type="url" placeholder="' + langStr('pl_youtubeurl_ph2') + '" value="' + escHtml(slide.videoUrl || '') + '">';
-        html += '<label class="pe-edit-video-field-label">' + langStr('pl_slidetitle_optional') + '</label>';
-        html += '<input class="pe-input" id="pe-edit-video-title-' + idx + '" type="text" placeholder="' + langStr('pl_slidetitle_optional') + '" value="' + escHtml(slide.title || '') + '">';
-        html += '<label class="pe-edit-video-mustwatch-label"><input type="checkbox" class="pe-edit-video-mustwatch-cb" id="pe-edit-video-mustwatch-' + idx + '"' + (slide.mustWatchVideo ? ' checked' : '') + '> ';
-        html += icon('lock') + ' ' + langStr('pl_mustwatch') + '</label>';
-        html += '</div>';
-        html += '<div class="pe-edit-video-btns">';
-        html += '<button class="pe-btn pe-btn-secondary pe-btn-sm" data-slide="' + idx + '" data-action="cancel-edit-video">' + langStr('pl_cancel') + '</button>';
-        html += '<button class="pe-btn pe-btn-primary pe-btn-sm" data-slide="' + idx + '" data-action="save-edit-video">' + icon('check') + ' ' + langStr('pl_savechanges') + '</button>';
-        html += '</div>';
-        html += '</div>';
-        bar.innerHTML = html;
-        bar.style.display = 'flex';
+        renderInto(bar, 'player_videobar', {
+            idx: currentSlide,
+            title: txt(slide.title),
+            videourl: txt(slide.videoUrl),
+            mustwatch: !!slide.mustWatchVideo
+        }).then(function(shown) {
+            if (shown) {
+                bar.style.display = 'flex';
+            }
+            return shown;
+        }).catch(Notification.exception);
     }
 
     /**
      *
      */
     function showBuilderSlides() {
+        var renders = [];
+        /**
+         * Show one of the editors below the preview.
+         *
+         * @param {string} id element id
+         * @param {string} name template name
+         * @param {object} context template context
+         * @param {Function} bindEvents binds the editor's controls
+         */
+        function showEditor(id, name, context, bindEvents) {
+            var el = document.getElementById(id);
+            if (!el) {
+                return;
+            }
+            el.style.display = 'block';
+            renders.push(renderInto(el, name, context).then(function(shown) {
+                if (shown) {
+                    bindEvents();
+                }
+                return shown;
+            }));
+        }
+
         var slidesSection = document.getElementById('pe-builder-slides');
         if (slidesSection) {
- slidesSection.style.display = 'block';
-}
+            slidesSection.style.display = 'block';
+        }
         var playerArea = document.getElementById('pe-builder-player-area');
         if (playerArea && manifest) {
-            renderPlayerHTML(playerArea, true);
-            updateVideoBuilderBar();
+            renders.push(renderPlayerHTML(playerArea, true));
         }
-        // Slide text editor — always available, independent of the voiceover setting.
-        var slideTextEl = document.getElementById('pe-slidetext-editor');
-        if (slideTextEl && manifest && manifest.slides && manifest.slides.length) {
-            slideTextEl.style.display = 'block';
-            slideTextEl.innerHTML = renderSlideTextEditorHTML();
-            bindSlideTextEditorEvents();
+        if (manifest && manifest.slides && manifest.slides.length) {
+            // Slide text editor — always available, independent of the voiceover setting.
+            showEditor('pe-slidetext-editor', 'player_slidetext_editor', slideTextEditorContext(), bindSlideTextEditorEvents);
+            if (cfg.enableVoiceover) {
+                showEditor('pe-narration-editor', 'player_narration_editor', narrationEditorContext(), bindNarrationEditorEvents);
+            }
         }
-        // Populate narration editor (only when voiceover is enabled)
-        var narrationEl = document.getElementById('pe-narration-editor');
-        if (narrationEl && manifest && cfg.enableVoiceover) {
-            narrationEl.style.display = 'block';
-            narrationEl.innerHTML = renderNarrationEditorHTML();
-            bindNarrationEditorEvents();
+        // Quiz editor (shown when quiz questions exist)
+        if (manifest && manifest.quizQuestions && manifest.quizQuestions.length) {
+            showEditor('pe-quiz-editor', 'player_quiz_editor', quizEditorContext(), bindQuizEditorEvents);
         }
-        // Populate quiz editor (always shown when quiz questions exist)
-        var quizEditorEl = document.getElementById('pe-quiz-editor');
-        if (quizEditorEl && manifest && manifest.quizQuestions && manifest.quizQuestions.length) {
-            quizEditorEl.style.display = 'block';
-            quizEditorEl.innerHTML = renderQuizEditorHTML();
-            bindQuizEditorEvents();
-        }
-        if (generationRunning) {
- setGenerationRunning(true);
-}
+        return Promise.all(renders).then(function() {
+            // Controls drawn while the AI is working stay off until it has finished.
+            if (generationRunning) {
+                setGenerationRunning(true);
+            }
+            return null;
+        });
     }
 
     /**
@@ -2478,10 +2072,9 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
      */
     function renderPlayer(app) {
         if (!manifest || !manifest.slides || !manifest.slides.length) {
-            app.innerHTML = '<div class="pe-builder" style="text-align:center;padding:48px 24px;">'
-                + '<p style="color:#9ca3af;font-size:0.95rem;">' + langStr('pl_noslidesyet') + '</p>'
-                + (cfg.canManage ? '<p style="margin-top:8px;"><a href="' + window.location.pathname + '?id=' + cfg.cmid + '&edit=1" class="btn btn-primary btn-sm">' + langStr('pl_createslides') + '</a></p>' : '')
-                + '</div>';
+            renderInto(app, 'player_empty', {
+                editurl: cfg.canManage ? window.location.pathname + '?id=' + cfg.cmid + '&edit=1' : false
+            });
             return;
         }
         renderPlayerHTML(app, false);
@@ -2491,8 +2084,8 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
      *
      * @param {*} container
      * @param {*} isBuilderPreview
+     * @returns {Promise<boolean>} true once the player is on the page
      */
-    // eslint-disable-next-line complexity
     function renderPlayerHTML(container, isBuilderPreview) {
         Object.keys(audioElements).forEach(function(k) {
             var audio = audioElements[k];
@@ -2521,87 +2114,41 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
         // Initialise quiz questions for this render (player mode only)
         quizQuestions = (!isBuilderPreview && manifest && manifest.quizQuestions && Array.isArray(manifest.quizQuestions))
             ? manifest.quizQuestions : [];
-        var accentColor = cfg.accentColor || '#3b82f6';
-        var transitionClass = 'pe-transition-' + (cfg.slideTransition || 'slide');
-        var html = '<div class="pe-player ' + transitionClass + '" id="pe-player-root" style="--pe-accent:' + escHtml(accentColor) + '">';
-        html += '<div class="pe-player-inner">';
-
-        // Slide viewport (fills full width — nav buttons overlay on top)
-        html += '<div class="pe-slide-viewport" id="pe-slide-viewport">';
-        for (var i = 0; i < slides.length; i++) {
-            html += renderSlide(slides[i], i, isBuilderPreview);
-        }
-        html += '</div>';
-
-        // Nav buttons — absolutely positioned over slide edges
-        html += '<button class="pe-nav-btn pe-nav-btn--prev" id="pe-prev-btn" aria-label="' + langStr('pl_prevslide') + '" disabled>' + icon('chevL') + '</button>';
-        html += '<button class="pe-nav-btn pe-nav-btn--next" id="pe-next-btn" aria-label="' + langStr('pl_nextslide') + '"' + (slides.length <= 1 ? ' disabled' : '') + '>' + icon('chevR') + '</button>';
-
-        // Fullscreen button — top-right corner
-        html += '<button class="pe-fullscreen-btn" id="pe-fullscreen-btn" title="' + langStr('pl_fullscreen') + '">';
-        html += '<svg class="pe-fs-expand" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>';
-        html += '<svg class="pe-fs-compress pe-fs-hidden" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>';
-        html += '</button>';
-
-        html += '</div>'; // Pe-player-inner
-
-        // Video builder toolbar — rendered outside the slide viewport so it is never clipped by overflow:hidden
-        if (isBuilderPreview) {
-            html += '<div class="pe-video-builder-bar" id="pe-video-builder-bar" style="display:none"></div>';
-        }
-
-        // Footer: progress bar + dots (left) + instruction (center) + audio btn + counter (right)
-        var hasAnyVoiceover = !isBuilderPreview && cfg.enableVoiceover && slides.some(function(s) {
- return s && s.voiceoverUrl && !s.narrationOmitted;
-});
+        var hasAnyVoiceover = !isBuilderPreview && !!cfg.enableVoiceover && slides.some(function(s) {
+            return s && s.voiceoverUrl && !s.narrationOmitted;
+        });
         presentationStarted = !hasAnyVoiceover;
-        if (hasAnyVoiceover) {
-            html += '<div class="pe-start-presentation" id="pe-start-presentation"><p>' + langStr('pl_startpresentation_hint') + '</p>'
-                + '<button type="button" class="pe-btn pe-btn-primary" id="pe-start-btn">' + langStr('pl_startpresentation') + '</button></div>';
-        }
-        html += '<div class="pe-player-footer">';
-        html += '<div class="pe-progress-track"><div class="pe-progress-fill" id="pe-progress-fill" style="width:' + Math.round((1 / slides.length) * 100) + '%"></div></div>';
-        html += '<div class="pe-footer-bar">';
-        html += '<div class="pe-dots" id="pe-dots">';
-        for (var j = 0; j < slides.length; j++) {
-            html += '<button class="pe-dot' + (j === 0 ? ' pe-dot-active' : '') + '" data-index="' + j + '"></button>';
-        }
-        html += '</div>';
-        // Centered instruction text (headphones icon + message)
-        html += '<div class="pe-audio-instruction" id="pe-audio-instruction">';
-        if (hasAnyVoiceover) {
-            html += icon('headphones') + '<span id="pe-audio-instruction-text">' + langStr('pl_listen') + '</span>';
-        }
-        html += '</div>';
-        // Quiz CTA — shown on last slide when quiz questions are available
-        if (!isBuilderPreview && quizQuestions.length > 0) {
-            html += '<button class="pe-quiz-cta-btn" id="pe-quiz-cta-btn" style="display:none">'
-                + icon('zap') + langStr('pl_checkunderstanding') + '</button>';
-        }
-        // Certificate button — shown on last slide when no quiz and cert enabled
-        if (!isBuilderPreview && cfg.enableCertificate && quizQuestions.length === 0) {
-            html += '<button class="pe-cert-footer-btn" id="pe-cert-footer-btn" style="display:none">'
-                + icon('award') + langStr('pl_yourcertificate') + '</button>';
-        }
-        // Right side: audio btn + counter
-        html += '<div class="pe-footer-right">';
-        if (hasAnyVoiceover) {
-            html += '<button class="pe-audio-btn" id="pe-audio-btn" title="' + langStr('pl_playnarration') + '">' + icon('play') + '</button>';
-        }
-        html += '<span class="pe-page-counter" id="pe-counter">1 / ' + slides.length + '</span>';
-        html += '</div>';
-        html += '</div>';
-        html += '</div>'; // Pe-player-footer
+        return renderInto(container, 'player', {
+            transition: cfg.slideTransition || 'slide',
+            accentcolor: cfg.accentColor || '#3b82f6',
+            slides: slides.map(function(slide, i) {
+                return slideContext(slide, i, isBuilderPreview);
+            }),
+            dots: slides.map(function(slide, i) {
+                return {index: i, active: i === 0, label: langStr('pl_slide_n', i + 1)};
+            }),
+            singleslide: slides.length <= 1,
+            progress: Math.round((1 / slides.length) * 100),
+            counter: '1 / ' + slides.length,
+            isbuilder: !!isBuilderPreview,
+            hasvoiceover: hasAnyVoiceover,
+            hasquiz: !isBuilderPreview && quizQuestions.length > 0,
+            hascertificate: !isBuilderPreview && !!cfg.enableCertificate && quizQuestions.length === 0
+        }).then(function(shown) {
+            if (shown) {
+                playerDrawn(slides, isBuilderPreview);
+            }
+            return shown;
+        });
+    }
 
-        // Quiz overlay — absolutely covers the player; hidden until showQuiz() fires
-        if (!isBuilderPreview && quizQuestions.length > 0) {
-            html += '<div class="pe-quiz-overlay" id="pe-quiz-overlay"></div>';
-        }
-
-        html += '</div>'; // Pe-player
-
-        container.innerHTML = html;
-
+    /**
+     * Connect a player that has just been drawn and show its first slide.
+     *
+     * @param {Array} slides the slides
+     * @param {boolean} isBuilderPreview whether this is the preview in the slide editor
+     */
+    function playerDrawn(slides, isBuilderPreview) {
         showSlide(currentSlide, slides.length, false);
         bindPlayerEvents(slides, isBuilderPreview);
         var startBtn = document.getElementById('pe-start-btn');
@@ -3145,7 +2692,7 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
                         btn.disabled = true;
                         setGenerationRunning(true);
                         btn.innerHTML = spinner() + ' ' + langStr('pl_generating');
-                        imgCont.innerHTML = '<div class="pe-slide-no-image pe-slide-regen-loading">' + spinner() + '<span>' + langStr('pl_generatingnewimage') + '</span></div>';
+                        renderInto(imgCont, 'player_slide_image', slideImageContext(slideIdx, {imageloading: true, overlay: false}));
                         ajaxPost(cfg.ajaxUrl, {
                             action: 'generate_concept_image',
                             sesskey: cfg.sesskey,
@@ -3154,16 +2701,16 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
                             setGenerationRunning(false);
                             if (data && data.success && data.imageUrl) {
                                 manifest.slides[slideIdx].imageUrl = data.imageUrl;
-                                imgCont.innerHTML = buildImageColInner(slideIdx, data.imageUrl);
+                                showNewImage(imgCont, slideIdx, data.imageUrl);
                                 imgCont.className = 'pe-slide-image-col';
                             } else {
-                                imgCont.innerHTML = '<div class="pe-slide-no-image">' + icon('image') + '<span style="color:#ef4444;font-size:0.75rem;">' + escHtml((data && data.error) ? data.error : langStr('pl_generationfailed_short')) + '</span></div>'
-                                    + buildRegenOverlay(slideIdx);
+                                renderInto(imgCont, 'player_slide_image', slideImageContext(slideIdx, {
+                                    imageerror: (data && data.error) || langStr('pl_generationfailed_short')
+                                }));
                             }
                         }, function(err) {
                             setGenerationRunning(false);
-                            imgCont.innerHTML = '<div class="pe-slide-no-image">' + icon('image') + '<span style="color:#ef4444;font-size:0.75rem;">' + langStr('pl_failed', escHtml(err)) + '</span></div>'
-                                + buildRegenOverlay(slideIdx);
+                            renderInto(imgCont, 'player_slide_image', slideImageContext(slideIdx, {imageerror: langStr('pl_failed', err)}));
                         });
                         return; // Skip immediate re-render below
                     }
@@ -3181,9 +2728,15 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
                     }
                     var oldEl = document.getElementById('pe-slide-' + slideIdx);
                     if (oldEl) {
-                        var tmp = document.createElement('div');
-                        tmp.innerHTML = renderSlide(manifest.slides[slideIdx], slideIdx, true);
-                        oldEl.parentNode.replaceChild(tmp.firstChild, oldEl);
+                        Templates.renderForPromise('mod_productexplainer/player_slide',
+                            Object.assign({icons: ICONS}, slideContext(manifest.slides[slideIdx], slideIdx, true))
+                        ).then(function(result) {
+                            // The deck may have been redrawn in the meantime.
+                            if (oldEl.isConnected) {
+                                Templates.replaceNode(oldEl, result.html, result.js);
+                            }
+                            return null;
+                        }).catch(Notification.exception);
                     }
                 });
             }
@@ -3379,8 +2932,11 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
         var imgContainer = document.getElementById('pe-slide-img-' + slideIndex);
         if (imgContainer) {
             var blobUrl = URL.createObjectURL(file);
-            imgContainer.innerHTML = '<img src="' + blobUrl + '" alt="' + langStr('pl_slideimage') + '" style="width:100%;height:100%;object-fit:cover;">'
-                + '<div class="pe-slide-img-overlay"><button class="pe-slide-img-upload-btn">' + langStr('pl_changeimage') + '<input type="file" class="pe-img-file-input" data-slide="' + slideIndex + '" accept="image/*"></button></div>';
+            renderInto(imgContainer, 'player_slide_image', slideImageContext(slideIndex, {
+                imageurl: blobUrl,
+                imagestyle: 'width:100%;height:100%;object-fit:cover;',
+                changeonly: true
+            }));
         } else {
             // Fallback for pe-image-slide type (no pe-slide-img-* container).
             var slideEl = document.getElementById('pe-slide-' + slideIndex);
@@ -3389,7 +2945,10 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
                 if (imgWrap) {
                     var blobUrl2 = URL.createObjectURL(file);
                     imgWrap.className = 'pe-image-slide-img-wrap';
-                    imgWrap.innerHTML = '<img src="' + blobUrl2 + '" alt="' + langStr('pl_slideimage') + '">';
+                    var preview = document.createElement('img');
+                    preview.src = blobUrl2;
+                    preview.alt = langStr('pl_slideimage');
+                    imgWrap.replaceChildren(preview);
                 }
             }
         }
@@ -3582,786 +3141,535 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
     // SLIDE RENDERING
     // ─────────────────────────────────────────────────────────────────────────────
     /**
+     * Context for the player_slide template.
      *
-     * @param {*} slide
-     * @param {*} idx
-     * @param {*} isBuilderPreview
+     * @param {object} slide slide data
+     * @param {number} idx slide index
+     * @param {boolean} isBuilderPreview whether the slide is shown in the slide editor
+     * @returns {object}
      */
-    function renderSlide(slide, idx, isBuilderPreview) {
-        var typeMap = {
-            'product-overview':      renderProductOverview,
-            'what-how':              renderWhatHow,
-            'key-benefits':          renderKeyBenefits,
-            'who-for':               renderWhoFor,
-            'how-recommend':         renderHowRecommend,
-            'using-product':         renderUsingProduct,
-            'faq':                   renderFaq,
-            'handling-objections':   renderHandlingObjections,
-            'care-maintenance':      renderCareMaintenance,
-            'competitive-advantage': renderCompetitiveAdvantage,
-            'seasonal-use':          renderSeasonalUse,
-            'upsell-bundle':         renderUpsellBundle,
-            'customer-story':        renderCustomerStory,
-            'troubleshooting':       renderTroubleshooting,
-            'staff-tips':            renderStaffTips,
-            // Concept Explainer types
-            'cx-introduction':       renderCxIntroduction,
-            'cx-scenario':           renderCxScenario,
-            'cx-key-concept':        renderCxKeyConcept,
-            'cx-real-example':       renderCxRealExample,
-            'cx-common-mistake':     renderCxCommonMistake,
-            'cx-best-practice':      renderCxBestPractice,
-            'cx-summary':            renderCxSummary,
-            // Custom slides (added via Add Slide panel)
-            'pe-video-slide':        renderVideoSlide,
-            'pe-image-slide':        renderImageSlide,
+    function slideContext(slide, idx, isBuilderPreview) {
+        var context = {
+            idx: idx,
+            active: idx === currentSlide,
+            heading: cxLabel('slide') + ' ' + (idx + 1),
+            title: txt(slide.title),
+            isbuilder: !!isBuilderPreview,
+            standard: false,
+            video: false,
+            picture: false
         };
-        var fn = typeMap[slide.type] || renderGenericSlide;
-        return fn(slide, idx, isBuilderPreview);
+        if (slide.type === 'pe-video-slide') {
+            context.video = videoContext(slide, isBuilderPreview);
+            return context;
+        }
+        if (slide.type === 'pe-image-slide') {
+            context.picture = {
+                url: slide.imageUrl || '',
+                alt: slide.title || langStr('pl_slideimage'),
+                emptytext: isBuilderPreview ? langStr('pl_uploadbelow') : langStr('pl_noimage')
+            };
+            return context;
+        }
+        var isKnown = Object.prototype.hasOwnProperty.call(SLIDE_TYPES, slide.type);
+        var content = slide.content || {};
+        return Object.assign(context, slideImageContext(idx, {
+            imageurl: slide.imageUrl || '',
+            imagealt: txt(slide.title),
+            // eslint-disable-next-line no-nested-ternary
+            imageempty: slide.imageUrl ? '' : (isBuilderPreview ? langStr('pl_noimageyet') : langStr('pl_noimage')),
+            overlay: !!isBuilderPreview
+        }), {
+            standard: true,
+            cssclass: isKnown ? SLIDE_TYPES[slide.type].css : 'pe-slide-overview',
+            noimage: !!slide.noImage, // Honour in both builder AND player modes
+            blocks: (isKnown ? SLIDE_TYPES[slide.type].blocks(content, slide)
+                : [textBlock('', JSON.stringify(content))]).filter(Boolean)
+        });
     }
 
     /**
+     * Context for a YouTube slide.
      *
-     * @param {*} slide
-     * @param {*} idx
-     * @param {*} cssClass
-     * @param {*} imageCol
-     * @param {*} contentCol
+     * @param {object} slide slide data
+     * @param {boolean} isBuilderPreview whether the slide is shown in the slide editor
+     * @returns {object}
      */
-    function slideShell(slide, idx, cssClass, imageCol, contentCol) {
-        var active = (idx === currentSlide) ? ' pe-active' : '';
-        var isBuilder = (imageCol === 'builder');
-        var noImageMode = !!slide.noImage; // Honour in both builder AND player modes
-        var html = '<div class="pe-slide' + active + '" id="pe-slide-' + idx + '">';
-        html += '<div class="pe-slide-inner ' + cssClass + (noImageMode ? ' pe-slide-inner--no-image' : '') + '">';
+    function videoContext(slide, isBuilderPreview) {
+        var embedUrl = youtubeEmbedUrl(slide.videoUrl || '');
+        var isMustWatch = !isBuilderPreview && !!slide.mustWatchVideo;
+        if (isMustWatch && embedUrl) {
+            // Enablejsapi=1 — allows postMessage events; controls=0 — hides seek bar so students can't skip to end
+            embedUrl += (embedUrl.indexOf('?') >= 0 ? '&' : '?') + 'enablejsapi=1&controls=0';
+        }
+        return {embedurl: embedUrl, mustwatch: isMustWatch};
+    }
 
-        // Image column
-        if (noImageMode) {
-            html += '<div class="pe-slide-image-col pe-slide-image-col--hidden" id="pe-slide-img-' + idx + '">';
-            if (isBuilder) {
-                // Only show "Add image" button in builder mode
-                html += '<button class="pe-slide-img-toggle-btn" data-slide="' + idx + '" data-action="add-image">' + icon('image') + '<span>' + langStr('pl_addimage') + '</span></button>';
+    // ── Content blocks ──────────────────────────────────────────────────────────
+    // Each function returns one block for the player_slide_blocks template, or null when
+    // the slide has nothing to show there.
+
+    /**
+     * Slide type badge.
+     *
+     * @param {string} css CSS classes
+     * @param {string} iconName icon name
+     * @param {string} label text
+     * @returns {object}
+     */
+    function badgeBlock(css, iconName, label) {
+        return {badge: {css: css, iconhtml: icon(iconName), label: label}};
+    }
+
+    /**
+     * One paragraph.
+     *
+     * @param {string} css CSS class
+     * @param {*} value text
+     * @param {string} [iconName] icon name
+     * @returns {object|null}
+     */
+    function textBlock(css, value, iconName) {
+        return value ? {text: {css: css, iconhtml: iconName ? icon(iconName) : '', value: txt(value)}} : null;
+    }
+
+    /**
+     * Highlighted sentence.
+     *
+     * @param {string} css callout style
+     * @param {string} iconName icon name
+     * @param {*} value text
+     * @param {string} [strongtext] text in bold before it
+     * @returns {object|null}
+     */
+    function calloutBlock(css, iconName, value, strongtext) {
+        return value ? {callout: {css: css, iconhtml: icon(iconName), strongtext: strongtext || '', value: txt(value)}} : null;
+    }
+
+    /**
+     * Highlighted heading with text, bullet points or dialogue.
+     *
+     * @param {string} css callout style
+     * @param {string} iconName icon name
+     * @param {*} name heading
+     * @param {object} [parts] desc (text), points (list of texts) and lines (list of {strongtext, value})
+     * @returns {object}
+     */
+    function panelBlock(css, iconName, name, parts) {
+        var points = (parts && parts.points) || [];
+        return {panel: {
+            css: css,
+            iconhtml: icon(iconName),
+            name: txt(name),
+            desc: txt(parts && parts.desc),
+            haspoints: points.length > 0,
+            points: points.map(function(point) {
+                return {value: txt(point)};
+            }),
+            lines: ((parts && parts.lines) || []).filter(function(line) {
+                return line.value;
+            })
+        }};
+    }
+
+    /**
+     * A block that shows a list of items.
+     *
+     * @param {string} type cards, steps, facts or list
+     * @param {Array} items slide data
+     * @param {Function} map turns one item of slide data into template context
+     * @param {string} [css] list style
+     * @returns {object|null}
+     */
+    function itemsBlock(type, items, map, css) {
+        if (!items || !items.length) {
+            return null;
+        }
+        var block = {};
+        block[type] = {css: css || '', items: items.map(map)};
+        return block;
+    }
+
+    /**
+     * Icon cards.
+     *
+     * @param {Array} items slide data
+     * @param {string[]} iconNames icons to use in turn for items without their own
+     * @param {string} nameKey property holding the heading, or an empty string
+     * @param {string} descKey property holding the text
+     * @returns {object|null}
+     */
+    function cardsBlock(items, iconNames, nameKey, descKey) {
+        return itemsBlock('cards', items, function(item, i) {
+            return {
+                iconhtml: icon(item.icon || iconNames[i % iconNames.length]),
+                name: txt(nameKey && item[nameKey]),
+                desc: txt(item[descKey])
+            };
+        });
+    }
+
+    /**
+     * Numbered steps.
+     *
+     * @param {Array} items slide data
+     * @param {string} nameKey property holding the heading, or an empty string
+     * @param {string} descKey property holding the text
+     * @returns {object|null}
+     */
+    function stepsBlock(items, nameKey, descKey) {
+        return itemsBlock('steps', items, function(item, i) {
+            return {num: i + 1, name: txt(nameKey && item[nameKey]), desc: txt(item[descKey])};
+        });
+    }
+
+    /**
+     * List of ticks (check) or crosses (cross).
+     *
+     * @param {string} css check or cross
+     * @param {Array} items slide data
+     * @param {Function} map turns one item into {strongtext, value, response}
+     * @returns {object|null}
+     */
+    function listBlock(css, items, map) {
+        return itemsBlock('list', items, function(item) {
+            return Object.assign({
+                iconhtml: icon(css === 'cross' ? 'x' : 'circle-check'),
+                strongtext: '',
+                value: '',
+                response: ''
+            }, map(item));
+        }, css);
+    }
+
+    /**
+     * Map a plain text to a list item.
+     *
+     * @param {*} value text
+     * @returns {object}
+     */
+    function plainItem(value) {
+        return {value: txt(value)};
+    }
+
+    /**
+     * Join the lists of blocks made for each item.
+     *
+     * @param {Array} items slide data
+     * @param {Function} map returns the blocks for one item
+     * @returns {Array}
+     */
+    function eachItem(items, map) {
+        return (items || []).reduce(function(blocks, item) {
+            return blocks.concat(map(item));
+        }, []);
+    }
+
+    /**
+     * Badge of a product slide.
+     *
+     * @param {string} name badge style
+     * @param {string} iconName icon name
+     * @param {string} key language string
+     * @returns {object}
+     */
+    function prodBadge(name, iconName, key) {
+        return badgeBlock('pe-prod-badge pe-prod-badge--' + name, iconName, langStr(key));
+    }
+
+    /**
+     * Badge of a concept slide.
+     *
+     * @param {string} name badge style
+     * @param {string} iconName icon name
+     * @param {string} label label name, see cxLabel()
+     * @returns {object}
+     */
+    function cxBadge(name, iconName, label) {
+        return badgeBlock('pe-cx-badge pe-cx-badge--' + name, iconName, cxLabel(label));
+    }
+
+    // CSS class and content blocks of each slide type.
+    var SLIDE_TYPES = {
+        'product-overview': {
+            css: 'pe-slide-overview',
+            blocks: function(c, slide) {
+                var factIcons = ['box', 'target', 'star', 'user'];
+                return [
+                    prodBadge('overview', 'box', 'pl_prod_productoverview'),
+                    c.badge && {badge: {css: 'pe-slide-badge', iconhtml: '', label: txt(c.badge)}},
+                    textBlock('pe-cx-concept-name', c.productName || slide.productName),
+                    textBlock('pe-cx-body-text', c.valueProp),
+                    itemsBlock('facts', c.quickFacts, function(fact, i) {
+                        return {
+                            iconhtml: icon(fact.icon || factIcons[i] || 'star'),
+                            label: txt(fact.label),
+                            value: txt(fact.value)
+                        };
+                    })
+                ];
             }
-            html += '</div>';
-        } else {
-            html += '<div class="pe-slide-image-col" id="pe-slide-img-' + idx + '">';
-            if (slide.imageUrl) {
-                html += '<img src="' + escHtml(slide.imageUrl) + '" alt="' + escHtml(slide.title) + '">';
-            } else {
-                html += '<div class="pe-slide-no-image" style="background:rgba(0,0,0,0.3);">' + icon('image') + '<span>' + (isBuilder ? langStr('pl_noimageyet') : langStr('pl_noimage')) + '</span></div>';
+        },
+        'what-how': {
+            css: 'pe-slide-whathow',
+            blocks: function(c) {
+                return [
+                    prodBadge('whathow', 'lightbulb', 'pl_prod_whathow'),
+                    c.whatIsIt && panelBlock('definition', 'lightbulb', langStr('pl_prod_whatisit'), {desc: c.whatIsIt}),
+                    c.howItWorks && panelBlock('stat', 'settings', langStr('pl_prod_howdoesitwork'), {desc: c.howItWorks}),
+                    calloutBlock('role', 'user', c.customerExplanation, langStr('pl_prod_explaintoacustomer'))
+                ];
             }
-            if (isBuilder) {
-                html += buildRegenOverlay(idx);
+        },
+        'key-benefits': {
+            css: 'pe-slide-benefits',
+            blocks: function(c) {
+                return [
+                    prodBadge('benefits', 'star', 'pl_prod_keybenefits'),
+                    listBlock('check', c.benefits, function(b) {
+                        return {strongtext: txt(b.title), value: b.description ? '\u2014 ' + b.description : ''};
+                    }),
+                    calloutBlock('stat', 'zap', c.talkingPoint, langStr('pl_prod_keytalkingpoint'))
+                ];
             }
-            html += '</div>';
-        }
-
-        // Content column
-        html += '<div class="pe-slide-content-col">';
-        html += '<p class="pe-slide-title">' + cxLabel('slide') + ' ' + (idx + 1) + ' &bull; ' + escHtml(slide.title) + '</p>';
-        html += contentCol;
-        html += '</div>';
-
-        html += '</div>'; // Slide-inner
-
-        html += '</div>'; // Pe-slide
-        return html;
-    }
-
-    /**
-     *
-     * @param {*} slide
-     * @param {*} idx
-     * @param {*} isBuilderPreview
-     */
-    function renderProductOverview(slide, idx, isBuilderPreview) {
-        var c = slide.content || {};
-        var col = '';
-        col += '<span class="pe-prod-badge pe-prod-badge--overview">' + icon('box') + langStr('pl_prod_productoverview') + '</span>';
-        if (c.badge) {
- col += '<span class="pe-slide-badge">' + escHtml(c.badge) + '</span>';
-}
-        col += '<p class="pe-cx-concept-name">' + escHtml(c.productName || slide.productName || '') + '</p>';
-        if (c.valueProp) {
- col += '<p class="pe-cx-body-text">' + escHtml(c.valueProp) + '</p>';
-}
-        if (c.quickFacts && c.quickFacts.length) {
-            col += '<div class="pe-quick-facts">';
-            var iconMap = ['box', 'target', 'star', 'user'];
-            for (var i = 0; i < c.quickFacts.length; i++) {
-                var qf = c.quickFacts[i];
-                col += '<div class="pe-quick-fact">';
-                col += '<div class="pe-quick-fact-icon">' + icon(qf.icon || iconMap[i] || 'star') + '</div>';
-                col += '<div class="pe-quick-fact-content"><p class="pe-quick-fact-label">' + escHtml(qf.label || '') + '</p><p class="pe-quick-fact-value">' + escHtml(qf.value || '') + '</p></div>';
-                col += '</div>';
+        },
+        'who-for': {
+            css: 'pe-slide-whofor',
+            blocks: function(c) {
+                return [
+                    prodBadge('whofor', 'users', 'pl_prod_whoitsfor'),
+                    cardsBlock(c.personas, ['user', 'users', 'briefcase', 'target'], 'type', 'description'),
+                    calloutBlock('definition', 'check', c.bestFit, langStr('pl_prod_bestfit'))
+                ];
             }
-            col += '</div>';
-        }
-        return slideShell(slide, idx, 'pe-slide-overview', isBuilderPreview ? 'builder' : '', col);
-    }
-
-    /**
-     *
-     * @param {*} slide
-     * @param {*} idx
-     * @param {*} isBuilderPreview
-     */
-    function renderWhatHow(slide, idx, isBuilderPreview) {
-        var c = slide.content || {};
-        var col = '';
-        col += '<span class="pe-prod-badge pe-prod-badge--whathow">' + icon('lightbulb') + langStr('pl_prod_whathow') + '</span>';
-        if (c.whatIsIt) {
-            col += '<div class="pe-cx-callout pe-cx-callout--definition">' + icon('lightbulb');
-            col += '<div><p class="pe-cx-component-name">' + langStr('pl_prod_whatisit') + '</p><p class="pe-cx-component-desc">' + escHtml(c.whatIsIt) + '</p></div></div>';
-        }
-        if (c.howItWorks) {
-            col += '<div class="pe-cx-callout pe-cx-callout--stat">' + icon('settings');
-            col += '<div><p class="pe-cx-component-name">' + langStr('pl_prod_howdoesitwork') + '</p><p class="pe-cx-component-desc">' + escHtml(c.howItWorks) + '</p></div></div>';
-        }
-        if (c.customerExplanation) {
-            col += '<div class="pe-cx-callout pe-cx-callout--role">' + icon('user');
-            col += '<p><strong>' + langStr('pl_prod_explaintoacustomer') + '</strong> ' + escHtml(c.customerExplanation) + '</p></div>';
-        }
-        return slideShell(slide, idx, 'pe-slide-whathow', isBuilderPreview ? 'builder' : '', col);
-    }
-
-    /**
-     *
-     * @param {*} slide
-     * @param {*} idx
-     * @param {*} isBuilderPreview
-     */
-    function renderKeyBenefits(slide, idx, isBuilderPreview) {
-        var c = slide.content || {};
-        var col = '';
-        col += '<span class="pe-prod-badge pe-prod-badge--benefits">' + icon('star') + langStr('pl_prod_keybenefits') + '</span>';
-        if (c.benefits && c.benefits.length) {
-            col += '<ul class="pe-cx-list pe-cx-list--check">';
-            for (var i = 0; i < c.benefits.length; i++) {
-                var b = c.benefits[i];
-                col += '<li>' + icon('circle-check') + '<span><strong>' + escHtml(b.title || '') + '</strong>';
-                if (b.description) {
- col += ' \u2014 ' + escHtml(b.description);
-}
-                col += '</span></li>';
+        },
+        'how-recommend': {
+            css: 'pe-slide-recommend',
+            blocks: function(c) {
+                var needs = c.discoverNeeds || {};
+                var match = c.matchBenefits || {};
+                var talk = c.conversationExample;
+                return [
+                    prodBadge('recommend', 'target', 'pl_prod_howtorecommend'),
+                    panelBlock('challenge', 'alert', needs.title || langStr('pl_prod_discoverneeds'), {points: needs.points}),
+                    panelBlock('fix', 'check', match.title || langStr('pl_prod_matchbenefits'), {points: match.points}),
+                    talk && panelBlock('role', 'user', langStr('pl_prod_exampleconversation'), {lines: [
+                        {strongtext: langStr('pl_prod_customer'), value: txt(talk.customer)},
+                        {strongtext: langStr('pl_prod_you'), value: txt(talk.staff)}
+                    ]})
+                ];
             }
-            col += '</ul>';
-        }
-        if (c.talkingPoint) {
-            col += '<div class="pe-cx-callout pe-cx-callout--stat">' + icon('zap') + '<p><strong>' + langStr('pl_prod_keytalkingpoint') + '</strong> ' + escHtml(c.talkingPoint) + '</p></div>';
-        }
-        return slideShell(slide, idx, 'pe-slide-benefits', isBuilderPreview ? 'builder' : '', col);
-    }
-
-    /**
-     *
-     * @param {*} slide
-     * @param {*} idx
-     * @param {*} isBuilderPreview
-     */
-    function renderWhoFor(slide, idx, isBuilderPreview) {
-        var c = slide.content || {};
-        var col = '';
-        col += '<span class="pe-prod-badge pe-prod-badge--whofor">' + icon('users') + langStr('pl_prod_whoitsfor') + '</span>';
-        if (c.personas && c.personas.length) {
-            col += '<div class="pe-cx-components">';
-            var personaIcons = ['user', 'users', 'briefcase', 'target'];
-            for (var i = 0; i < c.personas.length; i++) {
-                var p = c.personas[i];
-                col += '<div class="pe-cx-component">';
-                col += '<div class="pe-cx-component-icon">' + icon(p.icon || personaIcons[i % personaIcons.length]) + '</div>';
-                col += '<div><p class="pe-cx-component-name">' + escHtml(p.type || '') + '</p><p class="pe-cx-component-desc">' + escHtml(p.description || '') + '</p></div>';
-                col += '</div>';
+        },
+        'using-product': {
+            css: 'pe-slide-using',
+            blocks: function(c) {
+                return [
+                    prodBadge('using', 'settings', 'pl_prod_usingit'),
+                    stepsBlock(c.gettingStarted, 'step', 'description'),
+                    c.relatedProducts && c.relatedProducts.length && {chips: {
+                        heading: langStr('pl_prod_pairwith'),
+                        items: c.relatedProducts.map(function(product) {
+                            return {value: txt(product.name)};
+                        })
+                    }},
+                    calloutBlock('protip', 'zap', c.staffTip, langStr('pl_prod_stafftip'))
+                ];
             }
-            col += '</div>';
-        }
-        if (c.bestFit) {
-            col += '<div class="pe-cx-callout pe-cx-callout--definition">' + icon('check') + '<p><strong>' + langStr('pl_prod_bestfit') + '</strong> ' + escHtml(c.bestFit) + '</p></div>';
-        }
-        return slideShell(slide, idx, 'pe-slide-whofor', isBuilderPreview ? 'builder' : '', col);
-    }
-
-    /**
-     *
-     * @param {*} slide
-     * @param {*} idx
-     * @param {*} isBuilderPreview
-     */
-    function renderHowRecommend(slide, idx, isBuilderPreview) {
-        var c = slide.content || {};
-        var col = '';
-        col += '<span class="pe-prod-badge pe-prod-badge--recommend">' + icon('target') + langStr('pl_prod_howtorecommend') + '</span>';
-
-        // Discover needs
-        var dn = c.discoverNeeds || {};
-        col += '<div class="pe-cx-callout pe-cx-callout--challenge">' + icon('alert');
-        col += '<div><p class="pe-cx-component-name">' + escHtml(dn.title || langStr('pl_prod_discoverneeds')) + '</p>';
-        var dnPoints = dn.points || [];
-        if (dnPoints.length) {
-            col += '<ul class="pe-recommend-points">';
-            for (var i = 0; i < dnPoints.length; i++) {
- col += '<li>' + escHtml(dnPoints[i]) + '</li>';
-}
-            col += '</ul>';
-        }
-        col += '</div></div>';
-
-        // Match benefits
-        var mb = c.matchBenefits || {};
-        col += '<div class="pe-cx-callout pe-cx-callout--fix">' + icon('check');
-        col += '<div><p class="pe-cx-component-name">' + escHtml(mb.title || langStr('pl_prod_matchbenefits')) + '</p>';
-        var mbPoints = mb.points || [];
-        if (mbPoints.length) {
-            col += '<ul class="pe-recommend-points">';
-            for (var j = 0; j < mbPoints.length; j++) {
- col += '<li>' + escHtml(mbPoints[j]) + '</li>';
-}
-            col += '</ul>';
-        }
-        col += '</div></div>';
-
-        // Conversation example
-        if (c.conversationExample) {
-            var ce = c.conversationExample;
-            col += '<div class="pe-cx-callout pe-cx-callout--role">' + icon('user');
-            col += '<div><p class="pe-cx-component-name">' + langStr('pl_prod_exampleconversation') + '</p>';
-            if (ce.customer) {
- col += '<p class="pe-cx-component-desc"><strong>' + langStr('pl_prod_customer') + '</strong> ' + escHtml(ce.customer) + '</p>';
-}
-            if (ce.staff) {
- col += '<p class="pe-cx-component-desc"><strong>' + langStr('pl_prod_you') + '</strong> ' + escHtml(ce.staff) + '</p>';
-}
-            col += '</div></div>';
-        }
-
-        return slideShell(slide, idx, 'pe-slide-recommend', isBuilderPreview ? 'builder' : '', col);
-    }
-
-    /**
-     *
-     * @param {*} slide
-     * @param {*} idx
-     * @param {*} isBuilderPreview
-     */
-    function renderUsingProduct(slide, idx, isBuilderPreview) {
-        var c = slide.content || {};
-        var col = '';
-        col += '<span class="pe-prod-badge pe-prod-badge--using">' + icon('settings') + langStr('pl_prod_usingit') + '</span>';
-
-        if (c.gettingStarted && c.gettingStarted.length) {
-            col += '<div class="pe-cx-steps">';
-            for (var i = 0; i < c.gettingStarted.length; i++) {
-                var s = c.gettingStarted[i];
-                col += '<div class="pe-cx-step">';
-                col += '<div class="pe-cx-step-num">' + (i + 1) + '</div>';
-                col += '<div><p class="pe-cx-component-name">' + escHtml(s.step || '') + '</p><p class="pe-cx-component-desc">' + escHtml(s.description || '') + '</p></div>';
-                col += '</div>';
+        },
+        'faq': {
+            css: 'pe-slide-faq',
+            blocks: function(c) {
+                return [prodBadge('faq', 'clipboard', 'pl_prod_faq')].concat(eachItem(c.faqs, function(faq) {
+                    return [
+                        textBlock('pe-cx-component-name pe-cx-question', faq.question, 'bookmark'),
+                        textBlock('pe-cx-narrative', faq.answer)
+                    ];
+                }));
             }
-            col += '</div>';
-        }
-
-        if (c.relatedProducts && c.relatedProducts.length) {
-            col += '<p style="font-size:0.72rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#64748b;margin:10px 0 6px;">' + langStr('pl_prod_pairwith') + '</p>';
-            col += '<div class="pe-related-row">';
-            for (var j = 0; j < c.relatedProducts.length; j++) {
-                col += '<span class="pe-related-chip">' + escHtml(c.relatedProducts[j].name || '') + '</span>';
+        },
+        'handling-objections': {
+            css: 'pe-slide-objections',
+            blocks: function(c) {
+                return [
+                    prodBadge('objections', 'alert', 'pl_prod_objections'),
+                    listBlock('cross', c.objections, function(o) {
+                        return {strongtext: txt(o.objection), response: txt(o.response)};
+                    }),
+                    calloutBlock('fix', 'check', c.closingLine, langStr('pl_prod_closingline'))
+                ];
             }
-            col += '</div>';
-        }
-
-        if (c.staffTip) {
-            col += '<div class="pe-cx-callout pe-cx-callout--protip">' + icon('zap') + '<p><strong>' + langStr('pl_prod_stafftip') + '</strong> ' + escHtml(c.staffTip) + '</p></div>';
-        }
-
-        return slideShell(slide, idx, 'pe-slide-using', isBuilderPreview ? 'builder' : '', col);
-    }
-
-    /**
-     *
-     * @param {*} slide
-     * @param {*} idx
-     * @param {*} isBuilderPreview
-     */
-    function renderFaq(slide, idx, isBuilderPreview) {
-        var c = slide.content || {};
-        var col = '';
-        col += '<span class="pe-prod-badge pe-prod-badge--faq">' + icon('clipboard') + langStr('pl_prod_faq') + '</span>';
-        if (c.faqs && c.faqs.length) {
-            for (var i = 0; i < c.faqs.length; i++) {
-                var f = c.faqs[i];
-                col += '<p class="pe-cx-component-name" style="margin:10px 0 2px;">' + icon('bookmark') + ' ' + escHtml(f.question || '') + '</p>';
-                if (f.answer) {
- col += '<p class="pe-cx-narrative">' + escHtml(f.answer) + '</p>';
-}
+        },
+        'care-maintenance': {
+            css: 'pe-slide-care',
+            blocks: function(c) {
+                return [
+                    prodBadge('care', 'tool', 'pl_prod_care'),
+                    stepsBlock(c.careSteps, 'action', 'detail'),
+                    calloutBlock('definition', 'tool', c.lifespan, langStr('pl_prod_productlife')),
+                    calloutBlock('protip', 'zap', c.staffReminder, langStr('pl_prod_staffreminder'))
+                ];
             }
-        }
-        return slideShell(slide, idx, 'pe-slide-faq', isBuilderPreview ? 'builder' : '', col);
-    }
-
-    /**
-     *
-     * @param {*} slide
-     * @param {*} idx
-     * @param {*} isBuilderPreview
-     */
-    function renderHandlingObjections(slide, idx, isBuilderPreview) {
-        var c = slide.content || {};
-        var col = '';
-        col += '<span class="pe-prod-badge pe-prod-badge--objections">' + icon('alert') + langStr('pl_prod_objections') + '</span>';
-        if (c.objections && c.objections.length) {
-            col += '<ul class="pe-cx-list pe-cx-list--cross">';
-            for (var i = 0; i < c.objections.length; i++) {
-                var o = c.objections[i];
-                col += '<li>' + icon('x') + '<span><strong>' + escHtml(o.objection || '') + '</strong>';
-                if (o.response) {
- col += '<br><span style="font-style:italic;opacity:0.85;">' + escHtml(o.response) + '</span>';
-}
-                col += '</span></li>';
+        },
+        'competitive-advantage': {
+            css: 'pe-slide-competitive',
+            blocks: function(c) {
+                return [
+                    prodBadge('competitive', 'target', 'pl_prod_vscompetition'),
+                    listBlock('check', c.vsAlternatives, function(v) {
+                        return {strongtext: v.competitor ? v.competitor + ':' : '', value: txt(v.ourAdvantage)};
+                    }),
+                    calloutBlock('stat', 'star', c.uniqueSellingPoint, langStr('pl_prod_uniquesellingpoint')),
+                    calloutBlock('role', 'user', c.staffPitch, langStr('pl_prod_staffpitch'))
+                ];
             }
-            col += '</ul>';
-        }
-        if (c.closingLine) {
-            col += '<div class="pe-cx-callout pe-cx-callout--fix">' + icon('check') + '<p><strong>' + langStr('pl_prod_closingline') + '</strong> ' + escHtml(c.closingLine) + '</p></div>';
-        }
-        return slideShell(slide, idx, 'pe-slide-objections', isBuilderPreview ? 'builder' : '', col);
-    }
-
-    /**
-     *
-     * @param {*} slide
-     * @param {*} idx
-     * @param {*} isBuilderPreview
-     */
-    function renderCareMaintenance(slide, idx, isBuilderPreview) {
-        var c = slide.content || {};
-        var col = '';
-        col += '<span class="pe-prod-badge pe-prod-badge--care">' + icon('tool') + langStr('pl_prod_care') + '</span>';
-        if (c.careSteps && c.careSteps.length) {
-            col += '<div class="pe-cx-steps">';
-            for (var i = 0; i < c.careSteps.length; i++) {
-                var s = c.careSteps[i];
-                col += '<div class="pe-cx-step">';
-                col += '<div class="pe-cx-step-num">' + (i + 1) + '</div>';
-                col += '<div><p class="pe-cx-component-name">' + escHtml(s.action || '') + '</p><p class="pe-cx-component-desc">' + escHtml(s.detail || '') + '</p></div>';
-                col += '</div>';
+        },
+        'seasonal-use': {
+            css: 'pe-slide-seasonal',
+            blocks: function(c) {
+                return [
+                    prodBadge('seasonal', 'sparkles', 'pl_prod_seasonaluse'),
+                    cardsBlock(c.scenarios, ['star', 'target', 'box'], 'situation', 'pitch'),
+                    calloutBlock('stat', 'zap', c.peakPeriod, langStr('pl_prod_peaksellingperiod')),
+                    calloutBlock('protip', 'sparkles', c.displayTip, langStr('pl_prod_displaytip'))
+                ];
             }
-            col += '</div>';
-        }
-        if (c.lifespan) {
-            col += '<div class="pe-cx-callout pe-cx-callout--definition">' + icon('tool') + '<p><strong>' + langStr('pl_prod_productlife') + '</strong> ' + escHtml(c.lifespan) + '</p></div>';
-        }
-        if (c.staffReminder) {
-            col += '<div class="pe-cx-callout pe-cx-callout--protip">' + icon('zap') + '<p><strong>' + langStr('pl_prod_staffreminder') + '</strong> ' + escHtml(c.staffReminder) + '</p></div>';
-        }
-        return slideShell(slide, idx, 'pe-slide-care', isBuilderPreview ? 'builder' : '', col);
-    }
-
-    /**
-     *
-     * @param {*} slide
-     * @param {*} idx
-     * @param {*} isBuilderPreview
-     */
-    function renderCompetitiveAdvantage(slide, idx, isBuilderPreview) {
-        var c = slide.content || {};
-        var col = '';
-        col += '<span class="pe-prod-badge pe-prod-badge--competitive">' + icon('target') + langStr('pl_prod_vscompetition') + '</span>';
-        if (c.vsAlternatives && c.vsAlternatives.length) {
-            col += '<ul class="pe-cx-list pe-cx-list--check">';
-            for (var i = 0; i < c.vsAlternatives.length; i++) {
-                var v = c.vsAlternatives[i];
-                col += '<li>' + icon('circle-check') + '<span>';
-                if (v.competitor) {
- col += '<strong>' + escHtml(v.competitor) + ':</strong> ';
-}
-                col += escHtml(v.ourAdvantage || '') + '</span></li>';
+        },
+        'upsell-bundle': {
+            css: 'pe-slide-upsell',
+            blocks: function(c) {
+                return [
+                    prodBadge('upsell', 'sparkles', 'pl_prod_upsell'),
+                    cardsBlock(c.upsells, ['star'], 'product', 'reason'),
+                    calloutBlock('definition', 'box', c.bundleIdea, langStr('pl_prod_bundleidea')),
+                    calloutBlock('role', 'user', c.upsellScript, langStr('pl_prod_upsellscript'))
+                ];
             }
-            col += '</ul>';
-        }
-        if (c.uniqueSellingPoint) {
-            col += '<div class="pe-cx-callout pe-cx-callout--stat">' + icon('star') + '<p><strong>' + langStr('pl_prod_uniquesellingpoint') + '</strong> ' + escHtml(c.uniqueSellingPoint) + '</p></div>';
-        }
-        if (c.staffPitch) {
-            col += '<div class="pe-cx-callout pe-cx-callout--role">' + icon('user') + '<p><strong>' + langStr('pl_prod_staffpitch') + '</strong> ' + escHtml(c.staffPitch) + '</p></div>';
-        }
-        return slideShell(slide, idx, 'pe-slide-competitive', isBuilderPreview ? 'builder' : '', col);
-    }
-
-    /**
-     *
-     * @param {*} slide
-     * @param {*} idx
-     * @param {*} isBuilderPreview
-     */
-    function renderSeasonalUse(slide, idx, isBuilderPreview) {
-        var c = slide.content || {};
-        var col = '';
-        col += '<span class="pe-prod-badge pe-prod-badge--seasonal">' + icon('sparkles') + langStr('pl_prod_seasonaluse') + '</span>';
-        if (c.scenarios && c.scenarios.length) {
-            col += '<div class="pe-cx-components">';
-            var scenIcons = ['star', 'target', 'box'];
-            for (var i = 0; i < c.scenarios.length; i++) {
-                var sc = c.scenarios[i];
-                col += '<div class="pe-cx-component">';
-                col += '<div class="pe-cx-component-icon">' + icon(scenIcons[i % scenIcons.length]) + '</div>';
-                col += '<div><p class="pe-cx-component-name">' + escHtml(sc.situation || '') + '</p><p class="pe-cx-component-desc">' + escHtml(sc.pitch || '') + '</p></div>';
-                col += '</div>';
+        },
+        'customer-story': {
+            css: 'pe-slide-story',
+            blocks: function(c) {
+                return [
+                    prodBadge('story', 'user', 'pl_prod_customerstory'),
+                    textBlock('pe-cx-scenario-title', c.scenario),
+                    textBlock('pe-cx-narrative', c.challenge),
+                    calloutBlock('fix', 'check', c.solution, langStr('pl_prod_solution')),
+                    calloutBlock('result', 'trophy', c.outcome),
+                    textBlock('pe-cx-reflection', c.staffUse, 'zap')
+                ];
             }
-            col += '</div>';
-        }
-        if (c.peakPeriod) {
-            col += '<div class="pe-cx-callout pe-cx-callout--stat">' + icon('zap') + '<p><strong>' + langStr('pl_prod_peaksellingperiod') + '</strong> ' + escHtml(c.peakPeriod) + '</p></div>';
-        }
-        if (c.displayTip) {
-            col += '<div class="pe-cx-callout pe-cx-callout--protip">' + icon('sparkles') + '<p><strong>' + langStr('pl_prod_displaytip') + '</strong> ' + escHtml(c.displayTip) + '</p></div>';
-        }
-        return slideShell(slide, idx, 'pe-slide-seasonal', isBuilderPreview ? 'builder' : '', col);
-    }
-
-    /**
-     *
-     * @param {*} slide
-     * @param {*} idx
-     * @param {*} isBuilderPreview
-     */
-    function renderUpsellBundle(slide, idx, isBuilderPreview) {
-        var c = slide.content || {};
-        var col = '';
-        col += '<span class="pe-prod-badge pe-prod-badge--upsell">' + icon('sparkles') + langStr('pl_prod_upsell') + '</span>';
-        if (c.upsells && c.upsells.length) {
-            col += '<div class="pe-cx-components">';
-            for (var i = 0; i < c.upsells.length; i++) {
-                var u = c.upsells[i];
-                col += '<div class="pe-cx-component">';
-                col += '<div class="pe-cx-component-icon">' + icon('star') + '</div>';
-                col += '<div><p class="pe-cx-component-name">' + escHtml(u.product || '') + '</p><p class="pe-cx-component-desc">' + escHtml(u.reason || '') + '</p></div>';
-                col += '</div>';
+        },
+        'troubleshooting': {
+            css: 'pe-slide-troubleshoot',
+            blocks: function(c) {
+                return [prodBadge('troubleshoot', 'tool', 'pl_prod_troubleshooting')].concat(eachItem(c.issues, function(issue) {
+                    return [
+                        listBlock('cross', [issue.problem], function(problem) {
+                            return {strongtext: txt(problem)};
+                        }),
+                        issue.solution && listBlock('check', [issue.solution], plainItem)
+                    ];
+                }), calloutBlock('protip', 'zap', c.escalationTip, langStr('pl_prod_whentoescalate')));
             }
-            col += '</div>';
-        }
-        if (c.bundleIdea) {
-            col += '<div class="pe-cx-callout pe-cx-callout--definition">' + icon('box') + '<p><strong>' + langStr('pl_prod_bundleidea') + '</strong> ' + escHtml(c.bundleIdea) + '</p></div>';
-        }
-        if (c.upsellScript) {
-            col += '<div class="pe-cx-callout pe-cx-callout--role">' + icon('user') + '<p><strong>' + langStr('pl_prod_upsellscript') + '</strong> ' + escHtml(c.upsellScript) + '</p></div>';
-        }
-        return slideShell(slide, idx, 'pe-slide-upsell', isBuilderPreview ? 'builder' : '', col);
-    }
-
-    /**
-     *
-     * @param {*} slide
-     * @param {*} idx
-     * @param {*} isBuilderPreview
-     */
-    function renderCustomerStory(slide, idx, isBuilderPreview) {
-        var c = slide.content || {};
-        var col = '';
-        col += '<span class="pe-prod-badge pe-prod-badge--story">' + icon('user') + langStr('pl_prod_customerstory') + '</span>';
-        if (c.scenario) {
- col += '<p class="pe-cx-scenario-title">' + escHtml(c.scenario) + '</p>';
-}
-        if (c.challenge) {
- col += '<p class="pe-cx-narrative">' + escHtml(c.challenge) + '</p>';
-}
-        if (c.solution) {
-            col += '<div class="pe-cx-callout pe-cx-callout--fix">' + icon('check') + '<p><strong>' + langStr('pl_prod_solution') + '</strong> ' + escHtml(c.solution) + '</p></div>';
-        }
-        if (c.outcome) {
-            col += '<div class="pe-cx-callout pe-cx-callout--result">' + icon('trophy') + '<p>' + escHtml(c.outcome) + '</p></div>';
-        }
-        if (c.staffUse) {
-            col += '<p class="pe-cx-reflection">' + icon('zap') + ' ' + escHtml(c.staffUse) + '</p>';
-        }
-        return slideShell(slide, idx, 'pe-slide-story', isBuilderPreview ? 'builder' : '', col);
-    }
-
-    /**
-     *
-     * @param {*} slide
-     * @param {*} idx
-     * @param {*} isBuilderPreview
-     */
-    function renderTroubleshooting(slide, idx, isBuilderPreview) {
-        var c = slide.content || {};
-        var col = '';
-        col += '<span class="pe-prod-badge pe-prod-badge--troubleshoot">' + icon('tool') + langStr('pl_prod_troubleshooting') + '</span>';
-        if (c.issues && c.issues.length) {
-            for (var i = 0; i < c.issues.length; i++) {
-                var iss = c.issues[i];
-                col += '<ul class="pe-cx-list pe-cx-list--cross" style="margin-bottom:2px;">';
-                col += '<li>' + icon('x') + '<span><strong>' + escHtml(iss.problem || '') + '</strong></span></li>';
-                col += '</ul>';
-                if (iss.solution) {
-                    col += '<ul class="pe-cx-list pe-cx-list--check" style="margin-top:0;margin-bottom:10px;">';
-                    col += '<li>' + icon('circle-check') + '<span>' + escHtml(iss.solution) + '</span></li>';
-                    col += '</ul>';
-                }
+        },
+        'staff-tips': {
+            css: 'pe-slide-stafftips',
+            blocks: function(c) {
+                return [
+                    prodBadge('stafftips', 'zap', 'pl_prod_stafftips'),
+                    stepsBlock(c.tips, '', 'tip'),
+                    calloutBlock('protip', 'zap', c.proTip, langStr('pl_prod_protip'))
+                ];
+            }
+        },
+        // Concept Explainer types
+        'cx-introduction': {
+            css: 'pe-slide-cx pe-slide-cx-intro',
+            blocks: function(c) {
+                return [
+                    cxBadge('intro', 'lightbulb', 'intro'),
+                    textBlock('pe-cx-concept-name', c.conceptName),
+                    textBlock('pe-cx-tagline', c.tagline),
+                    textBlock('pe-cx-body-text', c.whyItMatters),
+                    calloutBlock('stat', 'zap', c.statOrFact),
+                    calloutBlock('role', 'user', c.inYourRole)
+                ];
+            }
+        },
+        'cx-scenario': {
+            css: 'pe-slide-cx pe-slide-cx-scenario',
+            blocks: function(c) {
+                return [
+                    cxBadge('scenario', 'eye', 'scenario'),
+                    textBlock('pe-cx-scenario-title', c.scenarioTitle),
+                    textBlock('pe-cx-body-text', c.situation),
+                    textBlock('pe-cx-narrative', c.whatHappened),
+                    calloutBlock('challenge', 'alert', c.challenge),
+                    textBlock('pe-cx-reflection', c.reflection, 'edit')
+                ];
+            }
+        },
+        'cx-key-concept': {
+            css: 'pe-slide-cx pe-slide-cx-keyconcept',
+            blocks: function(c) {
+                return [
+                    cxBadge('concept', 'bookmark', 'keyconcept'),
+                    textBlock('pe-cx-concept-name', c.conceptName),
+                    calloutBlock('definition', 'lightbulb', c.definition),
+                    cardsBlock(c.components, ['star'], 'name', 'description'),
+                    textBlock('pe-cx-reflection', c.metaphor, 'zap')
+                ];
+            }
+        },
+        'cx-real-example': {
+            css: 'pe-slide-cx pe-slide-cx-example',
+            blocks: function(c) {
+                return [
+                    cxBadge('example', 'sparkles', 'example'),
+                    textBlock('pe-cx-body-text', c.contextSetting),
+                    textBlock('pe-cx-narrative', c.whatTheyDid),
+                    listBlock('check', c.behaviours, plainItem),
+                    calloutBlock('result', 'trophy', c.result),
+                    textBlock('pe-cx-reflection', c.insight, 'edit')
+                ];
+            }
+        },
+        'cx-common-mistake': {
+            css: 'pe-slide-cx pe-slide-cx-mistake',
+            blocks: function(c) {
+                return [
+                    cxBadge('mistake', 'alert', 'mistake'),
+                    textBlock('pe-cx-mistake-label', c.mistakeLabel),
+                    textBlock('pe-cx-body-text', c.whatItLooksLike),
+                    textBlock('pe-cx-narrative', c.whyItHappens),
+                    listBlock('cross', c.impacts, plainItem),
+                    calloutBlock('fix', 'check', c.doThisInstead, cxLabel('instead'))
+                ];
+            }
+        },
+        'cx-best-practice': {
+            css: 'pe-slide-cx pe-slide-cx-practice',
+            blocks: function(c) {
+                return [
+                    cxBadge('practice', 'clipboard', 'practice'),
+                    textBlock('pe-cx-concept-name', c.practiceTitle),
+                    stepsBlock(c.steps, 'step', 'detail'),
+                    calloutBlock('protip', 'zap', c.proTip, cxLabel('protip'))
+                ];
+            }
+        },
+        'cx-summary': {
+            css: 'pe-slide-cx pe-slide-cx-summary',
+            blocks: function(c) {
+                return [
+                    cxBadge('summary', 'bookmark', 'summary'),
+                    textBlock('pe-cx-concept-name', c.conceptName),
+                    cardsBlock(c.keyTakeaways, ['check'], '', 'point'),
+                    calloutBlock('reflect', 'edit', c.reflectionQuestion),
+                    calloutBlock('commit', 'clipboard', c.commitmentPrompt)
+                ];
             }
         }
-        if (c.escalationTip) {
-            col += '<div class="pe-cx-callout pe-cx-callout--protip">' + icon('zap') + '<p><strong>' + langStr('pl_prod_whentoescalate') + '</strong> ' + escHtml(c.escalationTip) + '</p></div>';
-        }
-        return slideShell(slide, idx, 'pe-slide-troubleshoot', isBuilderPreview ? 'builder' : '', col);
-    }
-
-    /**
-     *
-     * @param {*} slide
-     * @param {*} idx
-     * @param {*} isBuilderPreview
-     */
-    function renderStaffTips(slide, idx, isBuilderPreview) {
-        var c = slide.content || {};
-        var col = '';
-        col += '<span class="pe-prod-badge pe-prod-badge--stafftips">' + icon('zap') + langStr('pl_prod_stafftips') + '</span>';
-        if (c.tips && c.tips.length) {
-            col += '<div class="pe-cx-steps">';
-            for (var i = 0; i < c.tips.length; i++) {
-                var t = c.tips[i];
-                col += '<div class="pe-cx-step">';
-                col += '<div class="pe-cx-step-num">' + (i + 1) + '</div>';
-                col += '<div><p class="pe-cx-component-desc">' + escHtml(t.tip || '') + '</p></div>';
-                col += '</div>';
-            }
-            col += '</div>';
-        }
-        if (c.proTip) {
-            col += '<div class="pe-cx-callout pe-cx-callout--protip">' + icon('zap') + '<p><strong>' + langStr('pl_prod_protip') + '</strong> ' + escHtml(c.proTip) + '</p></div>';
-        }
-        return slideShell(slide, idx, 'pe-slide-stafftips', isBuilderPreview ? 'builder' : '', col);
-    }
-
-    /**
-     *
-     * @param {*} slide
-     * @param {*} idx
-     * @param {*} isBuilderPreview
-     */
-    function renderGenericSlide(slide, idx, isBuilderPreview) {
-        var col = '<p style="line-height:1.6;opacity:0.9;">' + escHtml(JSON.stringify(slide.content || {})) + '</p>';
-        return slideShell(slide, idx, 'pe-slide-overview', isBuilderPreview ? 'builder' : '', col);
-    }
-
-    // ── Concept Explainer Slide Renderers ────────────────────────────────────────
-
-    /**
-     *
-     * @param {*} slide
-     * @param {*} idx
-     * @param {*} isBuilderPreview
-     */
-    function renderCxIntroduction(slide, idx, isBuilderPreview) {
-        var c = slide.content || {};
-        var col = '';
-        col += '<span class="pe-cx-badge pe-cx-badge--intro">' + icon('lightbulb') + cxLabel('intro') + '</span>';
-        if (c.conceptName) {
- col += '<p class="pe-cx-concept-name">' + escHtml(c.conceptName) + '</p>';
-}
-        if (c.tagline) {
- col += '<p class="pe-cx-tagline">' + escHtml(c.tagline) + '</p>';
-}
-        if (c.whyItMatters) {
- col += '<p class="pe-cx-body-text">' + escHtml(c.whyItMatters) + '</p>';
-}
-        if (c.statOrFact) {
-            col += '<div class="pe-cx-callout pe-cx-callout--stat">' + icon('zap') + '<p>' + escHtml(c.statOrFact) + '</p></div>';
-        }
-        if (c.inYourRole) {
-            col += '<div class="pe-cx-callout pe-cx-callout--role">' + icon('user') + '<p>' + escHtml(c.inYourRole) + '</p></div>';
-        }
-        return slideShell(slide, idx, 'pe-slide-cx pe-slide-cx-intro', isBuilderPreview ? 'builder' : '', col);
-    }
-
-    /**
-     *
-     * @param {*} slide
-     * @param {*} idx
-     * @param {*} isBuilderPreview
-     */
-    function renderCxScenario(slide, idx, isBuilderPreview) {
-        var c = slide.content || {};
-        var col = '';
-        col += '<span class="pe-cx-badge pe-cx-badge--scenario">' + icon('eye') + cxLabel('scenario') + '</span>';
-        if (c.scenarioTitle) {
- col += '<p class="pe-cx-scenario-title">' + escHtml(c.scenarioTitle) + '</p>';
-}
-        if (c.situation) {
- col += '<p class="pe-cx-body-text">' + escHtml(c.situation) + '</p>';
-}
-        if (c.whatHappened) {
- col += '<p class="pe-cx-narrative">' + escHtml(c.whatHappened) + '</p>';
-}
-        if (c.challenge) {
-            col += '<div class="pe-cx-callout pe-cx-callout--challenge">' + icon('alert') + '<p>' + escHtml(c.challenge) + '</p></div>';
-        }
-        if (c.reflection) {
- col += '<p class="pe-cx-reflection">' + icon('edit') + ' ' + escHtml(c.reflection) + '</p>';
-}
-        return slideShell(slide, idx, 'pe-slide-cx pe-slide-cx-scenario', isBuilderPreview ? 'builder' : '', col);
-    }
-
-    /**
-     *
-     * @param {*} slide
-     * @param {*} idx
-     * @param {*} isBuilderPreview
-     */
-    function renderCxKeyConcept(slide, idx, isBuilderPreview) {
-        var c = slide.content || {};
-        var col = '';
-        col += '<span class="pe-cx-badge pe-cx-badge--concept">' + icon('bookmark') + cxLabel('keyconcept') + '</span>';
-        if (c.conceptName) {
- col += '<p class="pe-cx-concept-name">' + escHtml(c.conceptName) + '</p>';
-}
-        if (c.definition) {
-            col += '<div class="pe-cx-callout pe-cx-callout--definition">' + icon('lightbulb') + '<p>' + escHtml(c.definition) + '</p></div>';
-        }
-        if (c.components && c.components.length) {
-            col += '<div class="pe-cx-components">';
-            for (var i = 0; i < c.components.length; i++) {
-                var comp = c.components[i];
-                col += '<div class="pe-cx-component">';
-                col += '<div class="pe-cx-component-icon">' + icon(comp.icon || 'star') + '</div>';
-                col += '<div><p class="pe-cx-component-name">' + escHtml(comp.name || '') + '</p>';
-                col += '<p class="pe-cx-component-desc">' + escHtml(comp.description || '') + '</p></div>';
-                col += '</div>';
-            }
-            col += '</div>';
-        }
-        if (c.metaphor) {
- col += '<p class="pe-cx-reflection">' + icon('zap') + ' ' + escHtml(c.metaphor) + '</p>';
-}
-        return slideShell(slide, idx, 'pe-slide-cx pe-slide-cx-keyconcept', isBuilderPreview ? 'builder' : '', col);
-    }
-
-    /**
-     *
-     * @param {*} slide
-     * @param {*} idx
-     * @param {*} isBuilderPreview
-     */
-    function renderCxRealExample(slide, idx, isBuilderPreview) {
-        var c = slide.content || {};
-        var col = '';
-        col += '<span class="pe-cx-badge pe-cx-badge--example">' + icon('sparkles') + cxLabel('example') + '</span>';
-        if (c.contextSetting) {
- col += '<p class="pe-cx-body-text">' + escHtml(c.contextSetting) + '</p>';
-}
-        if (c.whatTheyDid) {
- col += '<p class="pe-cx-narrative">' + escHtml(c.whatTheyDid) + '</p>';
-}
-        if (c.behaviours && c.behaviours.length) {
-            col += '<ul class="pe-cx-list pe-cx-list--check">';
-            for (var i = 0; i < c.behaviours.length; i++) {
-                col += '<li>' + icon('circle-check') + '<span>' + escHtml(c.behaviours[i]) + '</span></li>';
-            }
-            col += '</ul>';
-        }
-        if (c.result) {
-            col += '<div class="pe-cx-callout pe-cx-callout--result">' + icon('trophy') + '<p>' + escHtml(c.result) + '</p></div>';
-        }
-        if (c.insight) {
- col += '<p class="pe-cx-reflection">' + icon('edit') + ' ' + escHtml(c.insight) + '</p>';
-}
-        return slideShell(slide, idx, 'pe-slide-cx pe-slide-cx-example', isBuilderPreview ? 'builder' : '', col);
-    }
-
-    /**
-     *
-     * @param {*} slide
-     * @param {*} idx
-     * @param {*} isBuilderPreview
-     */
-    function renderCxCommonMistake(slide, idx, isBuilderPreview) {
-        var c = slide.content || {};
-        var col = '';
-        col += '<span class="pe-cx-badge pe-cx-badge--mistake">' + icon('alert') + cxLabel('mistake') + '</span>';
-        if (c.mistakeLabel) {
- col += '<p class="pe-cx-mistake-label">' + escHtml(c.mistakeLabel) + '</p>';
-}
-        if (c.whatItLooksLike) {
- col += '<p class="pe-cx-body-text">' + escHtml(c.whatItLooksLike) + '</p>';
-}
-        if (c.whyItHappens) {
- col += '<p class="pe-cx-narrative">' + escHtml(c.whyItHappens) + '</p>';
-}
-        if (c.impacts && c.impacts.length) {
-            col += '<ul class="pe-cx-list pe-cx-list--cross">';
-            for (var i = 0; i < c.impacts.length; i++) {
-                col += '<li>' + icon('x') + '<span>' + escHtml(c.impacts[i]) + '</span></li>';
-            }
-            col += '</ul>';
-        }
-        if (c.doThisInstead) {
-            col += '<div class="pe-cx-callout pe-cx-callout--fix">' + icon('check') + '<p><strong>' + cxLabel('instead') + '</strong> ' + escHtml(c.doThisInstead) + '</p></div>';
-        }
-        return slideShell(slide, idx, 'pe-slide-cx pe-slide-cx-mistake', isBuilderPreview ? 'builder' : '', col);
-    }
-
-    /**
-     *
-     * @param {*} slide
-     * @param {*} idx
-     * @param {*} isBuilderPreview
-     */
-    function renderCxBestPractice(slide, idx, isBuilderPreview) {
-        var c = slide.content || {};
-        var col = '';
-        col += '<span class="pe-cx-badge pe-cx-badge--practice">' + icon('clipboard') + cxLabel('practice') + '</span>';
-        if (c.practiceTitle) {
- col += '<p class="pe-cx-concept-name">' + escHtml(c.practiceTitle) + '</p>';
-}
-        if (c.steps && c.steps.length) {
-            col += '<div class="pe-cx-steps">';
-            for (var i = 0; i < c.steps.length; i++) {
-                var s = c.steps[i];
-                col += '<div class="pe-cx-step">';
-                col += '<div class="pe-cx-step-num">' + (i + 1) + '</div>';
-                col += '<div><p class="pe-cx-component-name">' + escHtml(s.step || '') + '</p>';
-                col += '<p class="pe-cx-component-desc">' + escHtml(s.detail || '') + '</p></div>';
-                col += '</div>';
-            }
-            col += '</div>';
-        }
-        if (c.proTip) {
-            col += '<div class="pe-cx-callout pe-cx-callout--protip">' + icon('zap') + '<p><strong>' + cxLabel('protip') + '</strong> ' + escHtml(c.proTip) + '</p></div>';
-        }
-        return slideShell(slide, idx, 'pe-slide-cx pe-slide-cx-practice', isBuilderPreview ? 'builder' : '', col);
-    }
-
-    /**
-     *
-     * @param {*} slide
-     * @param {*} idx
-     * @param {*} isBuilderPreview
-     */
-    function renderCxSummary(slide, idx, isBuilderPreview) {
-        var c = slide.content || {};
-        var col = '';
-        col += '<span class="pe-cx-badge pe-cx-badge--summary">' + icon('bookmark') + cxLabel('summary') + '</span>';
-        if (c.conceptName) {
- col += '<p class="pe-cx-concept-name">' + escHtml(c.conceptName) + '</p>';
-}
-        if (c.keyTakeaways && c.keyTakeaways.length) {
-            col += '<div class="pe-cx-components">';
-            for (var i = 0; i < c.keyTakeaways.length; i++) {
-                var t = c.keyTakeaways[i];
-                col += '<div class="pe-cx-component">';
-                col += '<div class="pe-cx-component-icon">' + icon(t.icon || 'check') + '</div>';
-                col += '<p class="pe-cx-component-desc">' + escHtml(t.point || '') + '</p>';
-                col += '</div>';
-            }
-            col += '</div>';
-        }
-        if (c.reflectionQuestion) {
-            col += '<div class="pe-cx-callout pe-cx-callout--reflect">' + icon('edit') + '<p>' + escHtml(c.reflectionQuestion) + '</p></div>';
-        }
-        if (c.commitmentPrompt) {
-            col += '<div class="pe-cx-callout pe-cx-callout--commit">' + icon('clipboard') + '<p>' + escHtml(c.commitmentPrompt) + '</p></div>';
-        }
-        return slideShell(slide, idx, 'pe-slide-cx pe-slide-cx-summary', isBuilderPreview ? 'builder' : '', col);
-    }
+    };
 
     // ─────────────────────────────────────────────────────────────────────────────
     // UTILITIES
@@ -4806,12 +4114,27 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
      */
     function showStatus(containerId, msg, type) {
         var el = document.getElementById(containerId);
-        if (!el) {
- return;
-}
-        // eslint-disable-next-line no-nested-ternary
-        var cls = type === 'error' ? 'pe-status-error' : (type === 'success' ? 'pe-status-success' : 'pe-status-info');
-        el.innerHTML = '<div class="pe-status-msg ' + cls + '">' + escHtml(msg) + '</div>';
+        if (el) {
+            setStatus(el, type, msg, false);
+        }
+    }
+
+    /**
+     * Show one status message in an element.
+     *
+     * @param {HTMLElement} el element whose contents are replaced
+     * @param {string} type info, success or error
+     * @param {string} message the message, as text
+     * @param {boolean} busy whether to show a spinner before it
+     */
+    function setStatus(el, type, message, busy) {
+        var box = document.createElement('div');
+        box.className = 'pe-status-msg pe-status-' + (type === 'error' || type === 'success' ? type : 'info');
+        if (busy) {
+            box.innerHTML = spinner();
+        }
+        box.appendChild(document.createTextNode(message));
+        el.replaceChildren(box);
     }
 
     /**
@@ -5293,38 +4616,19 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
         if (!overlay) {
  return;
 }
-        var total = quizQuestions.length;
-        var topicName = (manifest && (manifest.productName || manifest.conceptName || manifest.topic)) || '';
-        var html = '';
-        html += '<div class="pe-quiz-splash">';
-        html += '<div class="pe-quiz-splash-icon">';
-        html += '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>';
-        html += '</div>';
-        html += '<h2 class="pe-quiz-splash-title">' + langStr('pl_checkunderstanding') + '</h2>';
-        if (topicName) {
- html += '<p class="pe-quiz-splash-topic">' + escHtml(topicName) + '</p>';
-}
-        html += '<div class="pe-quiz-splash-info">';
-        html += '<div class="pe-quiz-splash-stat"><span class="pe-quiz-splash-stat-val">' + total + '</span><span class="pe-quiz-splash-stat-lbl">' + langStr('pl_quiz_questions') + '</span></div>';
-        html += '<div class="pe-quiz-splash-divider"></div>';
-        // FEAT-PASS-MARK-WIRED: show the teacher's actual pass mark, not a hardcoded 80%.
-        html += '<div class="pe-quiz-splash-stat"><span class="pe-quiz-splash-stat-val">' + getQuizPassMark() + '%</span><span class="pe-quiz-splash-stat-lbl">' + langStr('pl_quiz_topass') + '</span></div>';
-        html += '</div>';
-        html += '<div class="pe-quiz-splash-voice">';
-        html += '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>';
-        html += '<span>' + langStr('pl_quiz_readaloud') + '</span>';
-        html += '</div>';
-        html += '<button class="pe-quiz-start-btn" id="pe-quiz-start-btn">';
-        html += '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>';
-        html += langStr('pl_quiz_start') + '</button>';
-        html += '</div>';
-        overlay.innerHTML = html;
-        var startBtn = document.getElementById('pe-quiz-start-btn');
-        if (startBtn) {
- startBtn.addEventListener('click', function() {
- renderQuizQuestion(0);
-});
-}
+        renderInto(overlay, 'player_quiz_intro', {
+            topic: txt(manifest && (manifest.productName || manifest.conceptName || manifest.topic)),
+            total: quizQuestions.length,
+            // FEAT-PASS-MARK-WIRED: show the teacher's actual pass mark, not a hardcoded 80%.
+            passmark: getQuizPassMark()
+        }).then(function(shown) {
+            if (shown) {
+                document.getElementById('pe-quiz-start-btn').addEventListener('click', function() {
+                    renderQuizQuestion(0);
+                });
+            }
+            return shown;
+        }).catch(Notification.exception);
     }
 
     /**
@@ -5349,52 +4653,32 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
  showQuizResults(); return;
 }
         var runTotal = quizOrder.length;
-        // Progress reflects questions completed, so the bar reaches 100% on the last one.
-        var pct = Math.round(((idx + 1) / runTotal) * 100);
         var letters = ['A', 'B', 'C', 'D'];
-
-        var optHtml = '';
-        (q.options || []).forEach(function(opt, i) {
-            var txt = String(opt || '').replace(/\.\s*$/, '').trim();
-            if (txt.length) {
- txt = txt.charAt(0).toUpperCase() + txt.slice(1);
-}
-            // Letters[] only covers A-D; fall back to a number so a 5th+ option from the
-            // generator does not render the literal text "undefined".
-            var letter = letters[i] || String(i + 1);
-            optHtml += '<div class="pe-quiz-option" data-index="' + i + '">'
-                + '<span class="pe-quiz-option-letter">' + letter + '</span>'
-                + '<span class="pe-quiz-option-text">' + escHtml(txt) + '</span>'
-                + '</div>';
-        });
-
-        var isLast = (idx === runTotal - 1);
-        var html = '<div class="pe-quiz-question-wrap">';
-        html += '<div class="pe-quiz-header">';
-        html += '<div class="pe-quiz-prog-track"><div class="pe-quiz-prog-fill" style="width:' + pct + '%"></div></div>';
-        html += '<div class="pe-quiz-header-bar">';
-        if (quizRetryMode) {
-            html += '<span class="pe-quiz-counter">' + icon('zap') + langStr('pl_quiz_retrycounter', {n: idx + 1, total: runTotal, q: realIdx + 1}) + '</span>';
-        } else {
-            html += '<span class="pe-quiz-counter">' + icon('clipboard') + langStr('pl_quiz_counter', {n: idx + 1, total: runTotal}) + '</span>';
-        }
-        html += '<span class="pe-quiz-score-badge">' + langStr('pl_quiz_scorebadge', {score: quizScore, total: quizQuestions.length}) + '</span>';
-        html += '</div></div>';
-
-        html += '<div class="pe-quiz-body">';
-        html += '<p class="pe-quiz-qtext">' + escHtml(q.question || '') + '</p>';
-        html += '<div class="pe-quiz-options" id="pe-quiz-options">' + optHtml + '</div>';
-        html += '<div class="pe-quiz-feedback" id="pe-quiz-feedback"></div>';
-        html += '<div class="pe-quiz-actions">';
-        html += '<button class="pe-quiz-check-btn" id="pe-quiz-check-btn" disabled>' + langStr('pl_quiz_check') + '</button>';
-        html += '<button class="pe-quiz-next-btn" id="pe-quiz-next-btn" style="display:none">'
-            + (isLast ? langStr('pl_quiz_seeresults') : langStr('pl_quiz_nextquestion')) + ' ' + icon('chevR') + '</button>';
-        html += '</div>';
-        html += '</div>';
-        html += '</div>';
-
-        overlay.innerHTML = html;
-        bindQuizOptions();
+        renderInto(overlay, 'player_quiz_question', {
+            // Progress reflects questions completed, so the bar reaches 100% on the last one.
+            progress: Math.round(((idx + 1) / runTotal) * 100),
+            countericon: icon(quizRetryMode ? 'zap' : 'clipboard'),
+            counter: quizRetryMode
+                ? langStr('pl_quiz_retrycounter', {n: idx + 1, total: runTotal, q: realIdx + 1})
+                : langStr('pl_quiz_counter', {n: idx + 1, total: runTotal}),
+            score: langStr('pl_quiz_scorebadge', {score: quizScore, total: quizQuestions.length}),
+            question: txt(q.question),
+            options: (q.options || []).map(function(opt, i) {
+                var value = String(opt || '').replace(/\.\s*$/, '').trim();
+                return {
+                    index: i,
+                    // Letters only cover A-D; a 5th or later option gets a number.
+                    letter: letters[i] || String(i + 1),
+                    value: value.charAt(0).toUpperCase() + value.slice(1)
+                };
+            }),
+            islast: idx === runTotal - 1
+        }).then(function(shown) {
+            if (shown) {
+                bindQuizOptions();
+            }
+            return shown;
+        }).catch(Notification.exception);
         var qText = q.question || '';
         if (qText) {
  quizStartTimer = setTimeout(function() {
@@ -5505,32 +4789,25 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
         // Show feedback panel
         var fb = document.getElementById('pe-quiz-feedback');
         if (fb) {
-            var fbHtml;
-            if (isOk) {
-                fbHtml = '<div class="pe-quiz-fb pe-quiz-fb--correct">'
-                    + '<span class="pe-quiz-fb-icon">' + icon('check') + '</span>'
-                    + '<div class="pe-quiz-fb-body"><strong>' + langStr('pl_quiz_correct') + '</strong><br>'
-                    + escHtml(q.explanation || '') + '</div></div>';
-            } else {
-                fbHtml = '<div class="pe-quiz-fb pe-quiz-fb--incorrect">'
-                    + '<span class="pe-quiz-fb-icon">' + icon('alert') + '</span>'
-                    + '<div class="pe-quiz-fb-body"><strong>' + langStr('pl_quiz_correctansweris', letters[correct] || String((correct || 0) + 1)) + '</strong><br>'
-                    + escHtml(q.explanation || '') + '</div></div>';
-            }
-            fb.innerHTML = fbHtml;
-            fb.style.display = 'block';
-
-            // Animate feedback in
-            setTimeout(function() {
-                var fbEl = document.getElementById('pe-quiz-feedback');
-                if (fbEl) {
- fbEl.classList.add('pe-quiz-feedback--visible');
-}
-            }, 10);
+            var resultText = isOk ? langStr('pl_quiz_correct')
+                : langStr('pl_quiz_correctansweris', letters[correct] || String((correct || 0) + 1));
+            renderInto(fb, 'player_quiz_feedback', {
+                correct: isOk,
+                heading: resultText,
+                explanation: txt(q.explanation)
+            }).then(function(shown) {
+                if (shown) {
+                    fb.style.display = 'block';
+                    // Animate feedback in
+                    setTimeout(function() {
+                        fb.classList.add('pe-quiz-feedback--visible');
+                    }, 10);
+                }
+                return shown;
+            }).catch(Notification.exception);
 
             // Speak explanation — if incorrect, re-enable Next only after speech ends
-            var spokenPrefix = (isOk ? langStr('pl_quiz_correct') : langStr('pl_quiz_correctansweris', letters[correct] || String((correct || 0) + 1))) + ' ';
-            speakQuizText(spokenPrefix + (q.explanation || ''), !isOk ? function() {
+            speakQuizText(resultText + ' ' + (q.explanation || ''), !isOk ? function() {
                 var nbEl = document.getElementById('pe-quiz-next-btn');
                 if (nbEl) {
  nbEl.disabled = false;
@@ -5657,56 +4934,39 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
             message = langStr('pl_res_notyet_msg', {pct: pct, pass: passMark, wrong: incorrect});
         }
 
-        var gradId = isPerfect ? 'peGradPerfect' : 'peGradScore';
-        var gradStop = isPerfect
-            ? '<stop offset="0%" style="stop-color:#f59e0b"/><stop offset="50%" style="stop-color:#ef4444"/><stop offset="100%" style="stop-color:#8b5cf6"/>'
-            : '<stop offset="0%" style="stop-color:#667eea"/><stop offset="100%" style="stop-color:#764ba2"/>';
+        renderInto(overlay, 'player_quiz_results', {
+            tier: tier,
+            isperfect: isPerfect,
+            gradientid: isPerfect ? 'peGradPerfect' : 'peGradScore',
+            offset: offset,
+            percent: pct,
+            heading: title,
+            message: message,
+            correct: quizScore,
+            incorrect: incorrect,
+            total: total,
+            passmarknote: langStr('pl_res_passmark', passMark),
+            // FEAT-QUIZ-RETRY-WRONG: the main button re-answers only the outstanding
+            // questions; a full retake is still available as a second option.
+            retrylabel: wrongIdx.length === 1 ? langStr('pl_res_retryone')
+                : (wrongIdx.length && langStr('pl_res_retrymany', wrongIdx.length)),
+            // Certificate is only offered once the student has actually passed.
+            showcertificate: !!cfg.enableCertificate && passed
+        }).then(function(shown) {
+            if (shown) {
+                quizResultsDrawn(offset, passed);
+            }
+            return shown;
+        }).catch(Notification.exception);
+    }
 
-        var html = '';
-        html += '<div class="pe-quiz-confetti-wrap" id="pe-quiz-confetti-wrap"></div>';
-        html += '<div class="pe-quiz-results-card">';
-        html += '<div class="pe-quiz-results-badge">' + icon('check') + langStr('pl_res_complete') + '</div>';
-
-        // SVG ring
-        html += '<div class="pe-quiz-ring">';
-        html += '<svg viewBox="0 0 120 120" width="130" height="130">';
-        html += '<defs><linearGradient id="' + gradId + '" x1="0%" y1="0%" x2="100%" y2="100%">' + gradStop + '</linearGradient></defs>';
-        html += '<circle class="pe-quiz-ring-bg" cx="60" cy="60" r="54"/>';
-        html += '<circle class="pe-quiz-ring-fill pe-quiz-ring-' + tier + '" cx="60" cy="60" r="54"'
-            + ' stroke="url(#' + gradId + ')" data-offset="' + offset + '"/>';
-        html += '</svg>';
-        html += '<div class="pe-quiz-ring-center">';
-        html += '<span class="pe-quiz-ring-pct pe-quiz-ring-pct--' + tier + '" data-target="' + pct + '">0%</span>';
-        html += '</div></div>';
-
-        html += '<h3 class="pe-quiz-results-title">' + escHtml(title) + '</h3>';
-        html += '<p class="pe-quiz-results-msg">' + escHtml(message) + '</p>';
-
-        html += '<div class="pe-quiz-stats">';
-        html += '<div class="pe-quiz-stat"><div class="pe-quiz-stat-val pe-quiz-stat-correct">' + quizScore + '</div><div class="pe-quiz-stat-lbl">' + langStr('pl_res_correct') + '</div></div>';
-        html += '<div class="pe-quiz-stat"><div class="pe-quiz-stat-val pe-quiz-stat-incorrect">' + incorrect + '</div><div class="pe-quiz-stat-lbl">' + langStr('pl_res_incorrect') + '</div></div>';
-        html += '<div class="pe-quiz-stat"><div class="pe-quiz-stat-val">' + total + '</div><div class="pe-quiz-stat-lbl">' + langStr('pl_quiz_questions') + '</div></div>';
-        html += '</div>';
-
-        html += '<p class="pe-quiz-passmark-note">' + langStr('pl_res_passmark', passMark) + '</p>';
-
-        html += '<div class="pe-quiz-results-actions">';
-        // FEAT-QUIZ-RETRY-WRONG: primary action is to re-answer only the outstanding
-        // questions; a full retake is still available as a secondary option.
-        if (wrongIdx.length > 0) {
-            html += '<button class="pe-quiz-retry-wrong-btn" id="pe-quiz-retry-wrong-btn">' + icon('zap')
-                + (wrongIdx.length === 1 ? langStr('pl_res_retryone') : langStr('pl_res_retrymany', wrongIdx.length)) + '</button>';
-        }
-        html += '<button class="pe-quiz-retake-btn" id="pe-quiz-retake-btn">' + icon('zap') + langStr('pl_res_retake') + '</button>';
-        html += '<button class="pe-quiz-back-btn" id="pe-quiz-back-btn">' + icon('chevL') + langStr('pl_res_back') + '</button>';
-        // Certificate is only offered once the student has actually passed.
-        if (cfg.enableCertificate && passed) {
-            html += '<button class="pe-quiz-cert-btn" id="pe-quiz-cert-btn">' + icon('award') + langStr('pl_res_viewcert') + '</button>';
-        }
-        html += '</div>';
-        html += '</div>'; // Results-card
-
-        overlay.innerHTML = html;
+    /**
+     * Animate and connect a results screen that has just been drawn.
+     *
+     * @param {number} offset how much of the score ring stays empty
+     * @param {boolean} passed whether the pass mark was met
+     */
+    function quizResultsDrawn(offset, passed) {
 
         // FEAT-PASS-MARK-WIRED: confetti only for a genuine pass. Previously this fired
         // at a hardcoded 60%, so a student who failed a 100%-pass-mark quiz still got a
@@ -5787,7 +5047,6 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
     /**
      *
      */
-    // eslint-disable-next-line complexity
     function showCertificate() {
         if (!canAdvanceFromSlide(currentSlide, manifest.slides)) {
  return;
@@ -5805,95 +5064,41 @@ define('mod_productexplainer/player', ['mod_productexplainer/narration', 'core/a
         // Re-show if already built
         var existing = document.getElementById('pe-cert-overlay');
         if (existing) {
- existing.style.display = ''; return;
-}
-
-        var accentColor = cfg.accentColor || '#3b82f6';
-        // The issue date is formatted by Moodle in the user's language and time zone (view.php).
-        var dateStr = cfg.issuedDate || '';
-
-        var logoHtml = '';
-        if (cfg.siteLogoUrl) {
-            logoHtml = '<img class="pe-cert-logo-img" src="' + escHtml(cfg.siteLogoUrl) + '" alt="' + escHtml(cfg.siteName || '') + '">';
-        } else {
-            logoHtml = '<div class="pe-cert-logo-text">' + escHtml(cfg.siteName || '') + '</div>';
+            existing.style.display = '';
+            return;
         }
-
-        var cpdHtml = '';
-        var pts = parseInt(cfg.cpdPoints, 10);
-        if (pts > 0) {
-            cpdHtml = '<div class="pe-cert-cpd">'
-                + '<div class="pe-cert-cpd-badge">'
-                + '<div class="pe-cert-cpd-num">' + pts + '</div>'
-                + '<div class="pe-cert-cpd-label">' + langStr('pl_cert_cpd') + '</div>'
-                + '</div></div>';
-        }
-
-        var dlBtnHtml = '';
-        if (cfg.certificatePdf) {
-            dlBtnHtml = '<button class="pe-cert-download-btn" id="pe-cert-download-btn">'
-                + icon('download') + langStr('pl_cert_download') + '</button>';
-        }
-
-        // Award seal SVG — concentric rings with a checkmark
-        var sealSvg = '<svg class="pe-cert-seal" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
-            + '<circle cx="40" cy="40" r="37" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3.5 4.5" opacity="0.35"/>'
-            + '<circle cx="40" cy="40" r="32" fill="none" stroke="currentColor" stroke-width="2" opacity="0.5"/>'
-            + '<circle cx="40" cy="40" r="28" fill="currentColor" opacity="0.1"/>'
-            + '<circle cx="40" cy="40" r="28" fill="none" stroke="currentColor" stroke-width="1" opacity="0.45"/>'
-            + '<path d="M28 40l8 9 16-18" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>'
-            + '</svg>';
 
         var overlay = document.createElement('div');
         overlay.id = 'pe-cert-overlay';
         overlay.className = 'pe-cert-overlay';
-
-        var h = '';
-        h += '<div class="pe-cert-backdrop" id="pe-cert-backdrop"></div>';
-        h += '<div class="pe-cert-modal" role="dialog" aria-modal="true" aria-label="' + langStr('pl_cert_title') + '">';
-        h += '<button class="pe-cert-close-btn" id="pe-cert-close-btn" aria-label="' + langStr('pl_close') + '">&#x2715;</button>';
-        h += '<div class="pe-cert-card" id="pe-cert-card" style="--pe-cert-accent:' + escHtml(accentColor) + '">';
-        // Dot pattern background
-        h += '<div class="pe-cert-bg-pattern" aria-hidden="true"></div>';
-        // Top accent band
-        h += '<div class="pe-cert-top-band"></div>';
-        h += '<div class="pe-cert-inner">';
-        // Inner decorative frame
-        h += '<div class="pe-cert-frame">';
-        // Header: title left | seal centre | logo right
-        h += '<div class="pe-cert-header">';
-        h += '<div class="pe-cert-header-left">';
-        h += '<div class="pe-cert-of-completion">' + langStr('pl_cert_title') + '</div>';
-        if (cfg.siteName) {
- h += '<div class="pe-cert-site-name">' + escHtml(cfg.siteName) + '</div>';
-}
-        h += '</div>';
-        h += '<div class="pe-cert-header-center">' + sealSvg + '</div>';
-        h += '<div class="pe-cert-header-right">' + logoHtml + '</div>';
-        h += '</div>';
-        h += '<div class="pe-cert-divider"></div>';
-        // Body
-        h += '<div class="pe-cert-body">';
-        h += '<p class="pe-cert-this-certifies">' + langStr('pl_cert_certifies') + '</p>';
-        h += '<h2 class="pe-cert-name">' + escHtml(cfg.studentName || langStr('pl_cert_student')) + '</h2>';
-        h += '<p class="pe-cert-completed-text">' + langStr('pl_cert_completed') + '</p>';
-        h += '<h3 class="pe-cert-activity-name">' + escHtml(cfg.activityName || '') + '</h3>';
-        h += cpdHtml;
-        h += '<p class="pe-cert-date">' + langStr('pl_cert_issued', escHtml(dateStr)) + '</p>';
-        h += '</div>';
-        // Footer: sig line left, download right
-        h += '<div class="pe-cert-footer-row">';
-        h += '<div class="pe-cert-sig"><div class="pe-cert-sig-line"></div><div class="pe-cert-sig-label">' + langStr('pl_cert_authorised', escHtml(cfg.siteName || '')) + '</div></div>';
-        h += '<div class="pe-cert-footer-actions">' + dlBtnHtml + '</div>';
-        h += '</div>';
-        h += '</div>'; // Pe-cert-frame
-        h += '</div>'; // Pe-cert-inner
-        h += '<div class="pe-cert-bottom-band"></div>';
-        h += '</div>'; // Pe-cert-card
-        h += '</div>'; // Pe-cert-modal
-
-        overlay.innerHTML = h;
         document.body.appendChild(overlay);
+        renderInto(overlay, 'player_certificate', {
+            accentcolor: cfg.accentColor || '#3b82f6',
+            sitename: txt(cfg.siteName),
+            logourl: cfg.siteLogoUrl || '',
+            studentname: cfg.studentName || langStr('pl_cert_student'),
+            activityname: txt(cfg.activityName),
+            cpdpoints: Math.max(0, parseInt(cfg.cpdPoints, 10) || 0),
+            // The issue date is formatted by Moodle in the user's language and time zone (view.php).
+            issued: langStr('pl_cert_issued', cfg.issuedDate || ''),
+            authorised: langStr('pl_cert_authorised', cfg.siteName || ''),
+            candownload: !!cfg.certificatePdf
+        }).then(function(shown) {
+            if (shown) {
+                certificateDrawn(overlay);
+            } else {
+                overlay.remove();
+            }
+            return shown;
+        }).catch(Notification.exception);
+    }
+
+    /**
+     * Connect a certificate that has just been drawn.
+     *
+     * @param {HTMLElement} overlay the certificate overlay
+     */
+    function certificateDrawn(overlay) {
 
         var closeFunc = function() {
  overlay.style.display = 'none';

@@ -34,7 +34,8 @@ use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 
 /**
- * Privacy provider: learner attempts (score, time per slide, quiz answers) and the LMS Labs AI service.
+ * Privacy provider: learner attempts (score, time per slide, quiz answers), the LMS Labs AI service and the
+ * site's own AI provider.
  */
 class provider implements
     \core_privacy\local\metadata\provider,
@@ -67,6 +68,9 @@ class provider implements
             'content' => 'privacy:metadata:lmslabs:content',
             'siteid' => 'privacy:metadata:lmslabs:siteid',
         ], 'privacy:metadata:lmslabs');
+        $collection->add_external_location_link('byok_aiprovider', [
+            'content' => 'privacy:metadata:byok_aiprovider:content',
+        ], 'privacy:metadata:byok_aiprovider');
         return $collection;
     }
 
