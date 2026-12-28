@@ -1,0 +1,77 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_productexplainer/player_builder_preview
+
+    Preview and editing area shared by both slide editor forms. Hidden until there are slides.
+
+    Context variables required for this template:
+    * imagehint - how to change slide pictures
+    * enablevoiceover - whether voiceover is on for the activity
+    * voicedesc - HTML from the language pack: what narrating the deck costs
+    * voices - list of {code, name, selected}
+    * icons - the fixed inline SVG icons of the player module, by name
+
+    Example context (json):
+    {
+        "imagehint": "Hover a picture to change it.",
+        "enablevoiceover": true,
+        "voicedesc": "Narrate 6 slides (18 credits).",
+        "voices": [
+            {
+                "code": "Zephyr",
+                "name": "Zephyr",
+                "selected": true
+            }
+        ],
+        "icons": {
+            "save": "<svg viewBox=\"0 0 24 24\"></svg>"
+        }
+    }
+}}
+<div id="pe-builder-slides" style="display:none">
+    <div class="pe-builder-slides-section">
+        <p class="pe-builder-slides-title">{{#str}}pl_previewcustomise, mod_productexplainer{{/str}}</p>
+        <div id="pe-builder-player-area"></div>
+        <p style="font-size:0.8rem;color:#6b7280;margin-top:10px;text-align:center;">{{imagehint}}</p>
+        {{> mod_productexplainer/player_addslide }}
+        <div id="pe-slidetext-editor" style="display:none"></div>
+        <div id="pe-narration-editor" style="display:none"></div>
+        <div id="pe-quiz-editor" style="display:none"></div>
+        {{#enablevoiceover}}
+        <div class="pe-voiceover-panel" id="pe-vo-panel">
+            <div class="pe-voiceover-panel-icon">{{{icons.headphones}}}</div>
+            <div class="pe-voiceover-panel-text">
+                <p class="pe-voiceover-panel-title">{{#str}}pl_vo_title, mod_productexplainer{{/str}}</p>
+                <p class="pe-voiceover-panel-desc" id="pe-vo-panel-desc">{{{voicedesc}}}</p>
+            </div>
+            <div style="margin:0 0 10px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <label for="pe-vo-voice-style" style="font-size:0.82rem;font-weight:600;color:#374151;white-space:nowrap;">{{#str}}pl_voice, mod_productexplainer{{/str}}</label>
+                <select class="pe-input" id="pe-vo-voice-style" style="flex:1;min-width:200px;cursor:pointer;">
+                    {{#voices}}<option value="{{code}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/voices}}
+                </select>
+            </div>
+            <button type="button" class="pe-btn pe-btn-secondary pe-btn-sm" id="pe-vo-btn">{{{icons.headphones}}}{{#str}}pl_vo_genall, mod_productexplainer{{/str}}</button>
+        </div>
+        <div id="pe-vo-status" class="pe-voiceover-progress" style="display:none"></div>
+        {{/enablevoiceover}}
+        <div class="pe-save-bar">
+            <button type="button" class="pe-btn pe-btn-secondary" id="pe-discard-btn">{{#str}}pl_cancel, mod_productexplainer{{/str}}</button>
+            <button type="button" class="pe-btn pe-btn-success" id="pe-save-btn">{{{icons.save}}}{{#str}}pl_savepublish, mod_productexplainer{{/str}}</button>
+        </div>
+    </div>
+</div>

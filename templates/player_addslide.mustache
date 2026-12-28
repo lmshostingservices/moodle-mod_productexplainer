@@ -1,0 +1,60 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_productexplainer/player_addslide
+
+    Panel for adding a video or picture slide to the deck.
+
+    Context variables required for this template:
+    * icons - the fixed inline SVG icons of the player module, by name
+
+    Example context (json):
+    {
+        "icons": {
+            "plus": "<svg viewBox=\"0 0 24 24\"></svg>"
+        }
+    }
+}}
+<div class="pe-add-slide-panel" id="pe-add-slide-panel">
+    <div class="pe-add-slide-header">
+        <span class="pe-add-slide-label">{{{icons.plus}}}{{#str}}pl_addslide, mod_productexplainer{{/str}}</span>
+        <button class="pe-add-slide-type-btn" id="pe-show-add-video" type="button">{{{icons.video}}}{{#str}}pl_videoslide, mod_productexplainer{{/str}}</button>
+        <button class="pe-add-slide-type-btn" id="pe-show-add-image" type="button">{{{icons.image}}}{{#str}}pl_imageslide, mod_productexplainer{{/str}}</button>
+    </div>
+    <div class="pe-add-slide-form" id="pe-add-video-form" style="display:none">
+        <div class="pe-add-slide-form-fields">
+            <input class="pe-input" id="pe-add-video-url" type="url" aria-label="{{#str}}pl_youtubeurl, mod_productexplainer{{/str}}" placeholder="{{#str}}pl_youtubeurl_ph, mod_productexplainer{{/str}}">
+            <input class="pe-input" id="pe-add-video-title" type="text" aria-label="{{#str}}pl_optionaltitle, mod_productexplainer{{/str}}" placeholder="{{#str}}pl_optionaltitle, mod_productexplainer{{/str}}">
+            <label class="pe-add-video-mustwatch-label"><input type="checkbox" id="pe-add-video-mustwatch"> {{{icons.lock}}} {{#str}}pl_mustwatch, mod_productexplainer{{/str}}</label>
+        </div>
+        <div class="pe-add-slide-form-btns">
+            <button class="pe-btn pe-btn-primary pe-btn-sm" id="pe-add-video-confirm" type="button">{{#str}}pl_addvideoslide, mod_productexplainer{{/str}}</button>
+            <button class="pe-btn pe-btn-secondary pe-btn-sm" id="pe-add-video-cancel" type="button">{{#str}}pl_cancel, mod_productexplainer{{/str}}</button>
+        </div>
+    </div>
+    <div class="pe-add-slide-form" id="pe-add-image-form" style="display:none">
+        <div class="pe-add-slide-form-fields">
+            <input class="pe-input" id="pe-add-image-title" type="text" aria-label="{{#str}}pl_optionaltitle, mod_productexplainer{{/str}}" placeholder="{{#str}}pl_optionaltitle, mod_productexplainer{{/str}}">
+            <label class="pe-slide-img-upload-btn" style="cursor:pointer;position:relative;overflow:hidden;">{{{icons.upload}}} {{#str}}pl_chooseimage, mod_productexplainer{{/str}}<input id="pe-add-image-file" type="file" accept="image/*" style="position:absolute;inset:0;opacity:0;cursor:pointer;font-size:100px;"></label>
+            <span class="pe-add-image-filename" id="pe-add-image-filename"></span>
+        </div>
+        <div class="pe-add-slide-form-btns">
+            <button class="pe-btn pe-btn-primary pe-btn-sm" id="pe-add-image-confirm" type="button">{{#str}}pl_addimageslide, mod_productexplainer{{/str}}</button>
+            <button class="pe-btn pe-btn-secondary pe-btn-sm" id="pe-add-image-cancel" type="button">{{#str}}pl_cancel, mod_productexplainer{{/str}}</button>
+        </div>
+    </div>
+</div>

@@ -79,6 +79,9 @@ the API key and the teacher-supplied material (product name, pasted text, upload
 document contents, or the concept details) to that service. No student personal data is
 sent.
 
+Sites that use their own AI for this work send the same teacher-supplied material to the AI
+provider they chose instead of to LMS Labs.
+
 Generation consumes credits from the site's account:
 
 | Action | Credits |

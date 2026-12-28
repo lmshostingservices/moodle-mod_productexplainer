@@ -1,0 +1,191 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_productexplainer/player_slide_blocks
+
+    Content of a slide, as a list of blocks. Each block has exactly one of the keys below.
+
+    Context variables required for this template:
+    * badge - {css, iconhtml, label}: slide type badge
+    * text - {css, iconhtml, value}: one paragraph
+    * callout - {css, iconhtml, strongtext, value}: highlighted sentence
+    * panel - {css, iconhtml, name, desc, haspoints, points, lines}: highlighted heading with text, bullet points or dialogue
+    * list - {css, items}: ticks or crosses; an item is {iconhtml, strongtext, value, response}
+    * cards - {items}: icon cards; an item is {iconhtml, name, desc}
+    * steps - {items}: numbered steps; an item is {num, name, desc}
+    * facts - {items}: quick facts; an item is {iconhtml, label, value}
+    * chips - {heading, items}: related products
+    * iconhtml - in every block: one of the fixed inline SVG icons of the player module, or empty
+
+    Example context (json):
+    {
+        "blocks": [
+            {
+                "badge": {
+                    "css": "pe-cx-badge pe-cx-badge--intro",
+                    "iconhtml": "<svg viewBox=\"0 0 24 24\"></svg>",
+                    "label": "Introduction"
+                }
+            },
+            {
+                "text": {
+                    "css": "pe-cx-tagline",
+                    "iconhtml": "",
+                    "value": "Why it matters"
+                }
+            },
+            {
+                "callout": {
+                    "css": "fix",
+                    "iconhtml": "<svg viewBox=\"0 0 24 24\"></svg>",
+                    "strongtext": "Do this instead:",
+                    "value": "Report it."
+                }
+            },
+            {
+                "panel": {
+                    "css": "role",
+                    "iconhtml": "<svg viewBox=\"0 0 24 24\"></svg>",
+                    "name": "Example",
+                    "desc": "",
+                    "haspoints": true,
+                    "points": [
+                        {
+                            "value": "Ask first"
+                        }
+                    ],
+                    "lines": [
+                        {
+                            "strongtext": "Customer:",
+                            "value": "Hello"
+                        }
+                    ]
+                }
+            },
+            {
+                "list": {
+                    "css": "check",
+                    "items": [
+                        {
+                            "iconhtml": "<svg viewBox=\"0 0 24 24\"></svg>",
+                            "strongtext": "Quick",
+                            "value": "Saves time",
+                            "response": ""
+                        }
+                    ]
+                }
+            },
+            {
+                "cards": {
+                    "items": [
+                        {
+                            "iconhtml": "<svg viewBox=\"0 0 24 24\"></svg>",
+                            "name": "Step",
+                            "desc": "Detail"
+                        }
+                    ]
+                }
+            },
+            {
+                "steps": {
+                    "items": [
+                        {
+                            "num": 1,
+                            "name": "Start",
+                            "desc": "Turn it on"
+                        }
+                    ]
+                }
+            },
+            {
+                "facts": {
+                    "items": [
+                        {
+                            "iconhtml": "<svg viewBox=\"0 0 24 24\"></svg>",
+                            "label": "Weight",
+                            "value": "2 kg"
+                        }
+                    ]
+                }
+            },
+            {
+                "chips": {
+                    "heading": "Pair with",
+                    "items": [
+                        {
+                            "value": "Case"
+                        }
+                    ]
+                }
+            }
+        ]
+    }
+}}
+{{#blocks}}
+{{#badge}}<span class="{{css}}">{{{iconhtml}}}{{label}}</span>{{/badge}}
+{{#text}}<p class="{{css}}">{{{iconhtml}}} {{value}}</p>{{/text}}
+{{#callout}}<div class="pe-cx-callout pe-cx-callout--{{css}}">{{{iconhtml}}}<p>{{#strongtext}}<strong>{{strongtext}}</strong> {{/strongtext}}{{value}}</p></div>{{/callout}}
+{{#panel}}
+<div class="pe-cx-callout pe-cx-callout--{{css}}">{{{iconhtml}}}
+    <div>
+        <p class="pe-cx-component-name">{{name}}</p>
+        {{#desc}}<p class="pe-cx-component-desc">{{desc}}</p>{{/desc}}
+        {{#haspoints}}<ul class="pe-recommend-points">{{#points}}<li>{{value}}</li>{{/points}}</ul>{{/haspoints}}
+        {{#lines}}<p class="pe-cx-component-desc"><strong>{{strongtext}}</strong> {{value}}</p>{{/lines}}
+    </div>
+</div>
+{{/panel}}
+{{#list}}
+<ul class="pe-cx-list pe-cx-list--{{css}}">
+    {{#items}}<li>{{{iconhtml}}}<span>{{#strongtext}}<strong>{{strongtext}}</strong> {{/strongtext}}{{value}}{{#response}}<br><span style="font-style:italic;opacity:0.85;">{{response}}</span>{{/response}}</span></li>{{/items}}
+</ul>
+{{/list}}
+{{#cards}}
+<div class="pe-cx-components">
+    {{#items}}
+    <div class="pe-cx-component">
+        <div class="pe-cx-component-icon">{{{iconhtml}}}</div>
+        <div>{{#name}}<p class="pe-cx-component-name">{{name}}</p>{{/name}}<p class="pe-cx-component-desc">{{desc}}</p></div>
+    </div>
+    {{/items}}
+</div>
+{{/cards}}
+{{#steps}}
+<div class="pe-cx-steps">
+    {{#items}}
+    <div class="pe-cx-step">
+        <div class="pe-cx-step-num">{{num}}</div>
+        <div>{{#name}}<p class="pe-cx-component-name">{{name}}</p>{{/name}}<p class="pe-cx-component-desc">{{desc}}</p></div>
+    </div>
+    {{/items}}
+</div>
+{{/steps}}
+{{#facts}}
+<div class="pe-quick-facts">
+    {{#items}}
+    <div class="pe-quick-fact">
+        <div class="pe-quick-fact-icon">{{{iconhtml}}}</div>
+        <div class="pe-quick-fact-content"><p class="pe-quick-fact-label">{{label}}</p><p class="pe-quick-fact-value">{{value}}</p></div>
+    </div>
+    {{/items}}
+</div>
+{{/facts}}
+{{#chips}}
+<p style="font-size:0.72rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#64748b;margin:10px 0 6px;">{{heading}}</p>
+<div class="pe-related-row">{{#items}}<span class="pe-related-chip">{{value}}</span>{{/items}}</div>
+{{/chips}}
+{{/blocks}}

@@ -1,0 +1,75 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_productexplainer/player_slidetext_editor
+
+    Every text of every slide, for the teacher to edit.
+
+    Context variables required for this template:
+    * voiceoveroff - HTML note shown when voiceover is off for the activity, or false
+    * slides - list of {idx, label, nofields, fields}; a field is {fieldid, name, rows, path, value}
+    * icons - the fixed inline SVG icons of the player module, by name
+
+    Example context (json):
+    {
+        "voiceoveroff": false,
+        "slides": [
+            {
+                "idx": 0,
+                "label": "Slide 1: Welcome",
+                "nofields": false,
+                "fields": [
+                    {
+                        "fieldid": "pe-slidetext-0-0",
+                        "name": "Title",
+                        "rows": 1,
+                        "path": "[\"title\"]",
+                        "value": "Welcome"
+                    }
+                ]
+            }
+        ],
+        "icons": {
+            "edit": "<svg viewBox=\"0 0 24 24\"></svg>"
+        }
+    }
+}}
+<div class="pe-narration-editor">
+    <div class="pe-narration-header">
+        <div class="pe-narration-header-left">
+            <span class="pe-narration-header-icon">{{{icons.edit}}}</span>
+            <div>
+                <p class="pe-narration-title">{{#str}}pl_slidetext_title, mod_productexplainer{{/str}}</p>
+                <p class="pe-narration-desc">{{#str}}pl_slidetext_desc, mod_productexplainer{{/str}}</p>
+                {{#voiceoveroff}}<p class="pe-narration-desc">{{{voiceoveroff}}}</p>{{/voiceoveroff}}
+            </div>
+        </div>
+        <button class="pe-narration-toggle-btn" id="pe-slidetext-toggle-btn" type="button"><svg viewBox="0 0 24 24" width="16" height="16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" fill="none"><polyline points="6 9 12 15 18 9"/></svg><span>{{#str}}pl_expand, mod_productexplainer{{/str}}</span></button>
+    </div>
+    <div class="pe-narration-body" id="pe-slidetext-body" style="display:none">
+        {{#slides}}
+        <div class="pe-narration-slide-item">
+            <p class="pe-narration-slide-label" style="font-weight:700;">{{label}}</p>
+            {{#nofields}}<p class="pe-narration-desc">{{#str}}pl_noeditabletext, mod_productexplainer{{/str}}</p>{{/nofields}}
+            {{#fields}}
+            <label class="pe-narration-slide-label" for="{{fieldid}}" style="display:block;margin-top:8px;">{{name}}</label>
+            <textarea class="pe-slidetext-ta" id="{{fieldid}}" rows="{{rows}}" data-slide="{{idx}}" data-path="{{path}}">{{value}}</textarea>
+            {{/fields}}
+        </div>
+        {{/slides}}
+    </div>
+</div>

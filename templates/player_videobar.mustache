@@ -1,0 +1,57 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_productexplainer/player_videobar
+
+    Toolbar and edit form for the video slide on show in the slide editor.
+
+    Context variables required for this template:
+    * idx - slide index
+    * title - slide title, may be empty
+    * videourl - YouTube address
+    * mustwatch - whether learners must watch the whole video
+    * icons - the fixed inline SVG icons of the player module, by name
+
+    Example context (json):
+    {
+        "idx": 2,
+        "title": "Safety video",
+        "videourl": "https://www.youtube.com/watch?v=aaaaaaaaaaa",
+        "mustwatch": true,
+        "icons": {
+            "video": "<svg viewBox=\"0 0 24 24\"></svg>"
+        }
+    }
+}}
+<div class="pe-vbb-left">{{{icons.video}}}<span class="pe-vbb-title">{{title}}{{^title}}{{#str}}pl_videoslide_default, mod_productexplainer{{/str}}{{/title}}</span>{{#mustwatch}}<span class="pe-vbb-mustwatch">{{{icons.lock}}} {{#str}}pl_mustwatch_badge, mod_productexplainer{{/str}}</span>{{/mustwatch}}</div>
+<div class="pe-vbb-right">
+    <button type="button" class="pe-vbb-delete-btn" data-slide="{{idx}}" data-action="delete-custom-slide">{{{icons.x}}} {{#str}}pl_remove, mod_productexplainer{{/str}}</button>
+</div>
+<div class="pe-edit-video-panel" id="pe-edit-video-panel-{{idx}}">
+    <p class="pe-edit-video-panel-heading">{{{icons.edit}}} {{#str}}pl_editvideoslide, mod_productexplainer{{/str}}</p>
+    <div class="pe-edit-video-fields">
+        <label class="pe-edit-video-field-label" for="pe-edit-video-url-{{idx}}">{{#str}}pl_youtubeurl, mod_productexplainer{{/str}}</label>
+        <input class="pe-input" id="pe-edit-video-url-{{idx}}" type="url" placeholder="{{#str}}pl_youtubeurl_ph2, mod_productexplainer{{/str}}" value="{{videourl}}">
+        <label class="pe-edit-video-field-label" for="pe-edit-video-title-{{idx}}">{{#str}}pl_slidetitle_optional, mod_productexplainer{{/str}}</label>
+        <input class="pe-input" id="pe-edit-video-title-{{idx}}" type="text" placeholder="{{#str}}pl_slidetitle_optional, mod_productexplainer{{/str}}" value="{{title}}">
+        <label class="pe-edit-video-mustwatch-label"><input type="checkbox" class="pe-edit-video-mustwatch-cb" id="pe-edit-video-mustwatch-{{idx}}"{{#mustwatch}} checked{{/mustwatch}}> {{{icons.lock}}} {{#str}}pl_mustwatch, mod_productexplainer{{/str}}</label>
+    </div>
+    <div class="pe-edit-video-btns">
+        <button type="button" class="pe-btn pe-btn-secondary pe-btn-sm" data-slide="{{idx}}" data-action="cancel-edit-video">{{#str}}pl_cancel, mod_productexplainer{{/str}}</button>
+        <button type="button" class="pe-btn pe-btn-primary pe-btn-sm" data-slide="{{idx}}" data-action="save-edit-video">{{{icons.check}}} {{#str}}pl_savechanges, mod_productexplainer{{/str}}</button>
+    </div>
+</div>

@@ -1033,6 +1033,10 @@
     max-width: 100%;
 }
 
+.pe-cx-question {
+    margin: 10px 0 2px;
+}
+
 /* ── Shared card entrance animation ─────────────────────────────────────────── */
 .pe-quick-fact,
 .pe-benefit-card,

@@ -1,0 +1,87 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_productexplainer/player_quiz_editor
+
+    Quiz questions, options and feedback, for the teacher to edit.
+
+    Context variables required for this template:
+    * questions - list of {qi, label, question, options, explanation}; an option is {oi, letter, correct, value, placeholder}
+    * icons - the fixed inline SVG icons of the player module, by name
+
+    Example context (json):
+    {
+        "questions": [
+            {
+                "qi": 0,
+                "label": "Question 1",
+                "question": "What comes first?",
+                "explanation": "Safety comes first.",
+                "options": [
+                    {
+                        "oi": 0,
+                        "letter": "A",
+                        "correct": true,
+                        "value": "Safety",
+                        "placeholder": "Option A"
+                    },
+                    {
+                        "oi": 1,
+                        "letter": "B",
+                        "correct": false,
+                        "value": "Speed",
+                        "placeholder": "Option B"
+                    }
+                ]
+            }
+        ],
+        "icons": {
+            "clipboard": "<svg viewBox=\"0 0 24 24\"></svg>"
+        }
+    }
+}}
+<div class="pe-narration-editor">
+    <div class="pe-narration-header" id="pe-quiz-editor-header">
+        <div class="pe-narration-header-left">
+            <span class="pe-narration-header-icon">{{{icons.clipboard}}}</span>
+            <div>
+                <p class="pe-narration-title">{{#str}}pl_quizedit_title, mod_productexplainer{{/str}}</p>
+                <p class="pe-narration-desc">{{#str}}pl_quizedit_desc, mod_productexplainer{{/str}}</p>
+            </div>
+        </div>
+        <button class="pe-narration-toggle-btn" id="pe-quiz-editor-toggle" type="button"><svg viewBox="0 0 24 24" width="16" height="16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" fill="none"><polyline points="6 9 12 15 18 9"/></svg><span>{{#str}}pl_expand, mod_productexplainer{{/str}}</span></button>
+    </div>
+    <div class="pe-narration-body" id="pe-quiz-editor-body" style="display:none">
+        {{#questions}}
+        <div class="pe-quiz-edit-item">
+            <label class="pe-narration-slide-label" for="pe-quiz-edit-q-{{qi}}">{{label}}</label>
+            <textarea class="pe-narration-ta pe-quiz-edit-qtext" id="pe-quiz-edit-q-{{qi}}" data-qi="{{qi}}" rows="2" placeholder="{{#str}}pl_questiontext, mod_productexplainer{{/str}}">{{question}}</textarea>
+            <div class="pe-quiz-edit-options">
+                {{#options}}
+                <div class="pe-quiz-edit-opt-row">
+                    <label class="pe-quiz-edit-correct-wrap" title="{{#str}}pl_markcorrect, mod_productexplainer{{/str}}"><input type="radio" name="pe-qcorrect-{{qi}}" class="pe-quiz-edit-correct" data-qi="{{qi}}" data-oi="{{oi}}"{{#correct}} checked{{/correct}}></label>
+                    <span class="pe-quiz-edit-letter{{#correct}} pe-quiz-edit-letter-correct{{/correct}}">{{letter}}</span>
+                    <input type="text" class="pe-quiz-edit-optinput" data-qi="{{qi}}" data-oi="{{oi}}" value="{{value}}" aria-label="{{placeholder}}" placeholder="{{placeholder}}">
+                </div>
+                {{/options}}
+            </div>
+            <label class="pe-narration-slide-label" for="pe-quiz-edit-f-{{qi}}" style="margin-top:8px;display:block;">{{#str}}pl_feedbacklabel, mod_productexplainer{{/str}}</label>
+            <textarea class="pe-narration-ta pe-quiz-edit-feedback" id="pe-quiz-edit-f-{{qi}}" data-qi="{{qi}}" rows="2" placeholder="{{#str}}pl_feedback_ph, mod_productexplainer{{/str}}">{{explanation}}</textarea>
+        </div>
+        {{/questions}}
+    </div>
+</div>

@@ -1,0 +1,93 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_productexplainer/player
+
+    The slide player: slides, navigation, progress, narration and quiz controls. Also the preview in the slide editor.
+
+    Context variables required for this template:
+    * transition - slide, fade or none
+    * accentcolor - CSS colour
+    * slides - list of slides, see player_slide
+    * dots - list of {index, active, label}, one per slide
+    * singleslide - whether the deck has only one slide
+    * progress - percentage of the deck on show
+    * counter - position text
+    * isbuilder - whether this is the preview in the slide editor
+    * hasvoiceover - whether any slide is narrated
+    * hasquiz - whether to offer the quiz
+    * hascertificate - whether to offer the certificate without a quiz
+    * icons - the fixed inline SVG icons of the player module, by name
+
+    Example context (json):
+    {
+        "transition": "slide",
+        "accentcolor": "#3b82f6",
+        "slides": [],
+        "dots": [
+            {
+                "index": 0,
+                "active": true,
+                "label": "Slide 1"
+            }
+        ],
+        "singleslide": true,
+        "progress": 100,
+        "counter": "1 / 1",
+        "isbuilder": false,
+        "hasvoiceover": true,
+        "hasquiz": true,
+        "hascertificate": false,
+        "icons": {
+            "play": "<svg viewBox=\"0 0 24 24\"></svg>"
+        }
+    }
+}}
+<div class="pe-player pe-transition-{{transition}}" id="pe-player-root" style="--pe-accent:{{accentcolor}}">
+    <div class="pe-player-inner">
+        <div class="pe-slide-viewport" id="pe-slide-viewport">
+            {{#slides}}{{> mod_productexplainer/player_slide }}{{/slides}}
+        </div>
+        <button type="button" class="pe-nav-btn pe-nav-btn--prev" id="pe-prev-btn" aria-label="{{#str}}pl_prevslide, mod_productexplainer{{/str}}" disabled>{{{icons.chevL}}}</button>
+        <button type="button" class="pe-nav-btn pe-nav-btn--next" id="pe-next-btn" aria-label="{{#str}}pl_nextslide, mod_productexplainer{{/str}}"{{#singleslide}} disabled{{/singleslide}}>{{{icons.chevR}}}</button>
+        <button type="button" class="pe-fullscreen-btn" id="pe-fullscreen-btn" title="{{#str}}pl_fullscreen, mod_productexplainer{{/str}}">
+            <svg class="pe-fs-expand" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+            <svg class="pe-fs-compress pe-fs-hidden" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>
+        </button>
+    </div>
+    {{#isbuilder}}<div class="pe-video-builder-bar" id="pe-video-builder-bar" style="display:none"></div>{{/isbuilder}}
+    {{#hasvoiceover}}
+    <div class="pe-start-presentation" id="pe-start-presentation">
+        <p>{{#str}}pl_startpresentation_hint, mod_productexplainer{{/str}}</p>
+        <button type="button" class="pe-btn pe-btn-primary" id="pe-start-btn">{{#str}}pl_startpresentation, mod_productexplainer{{/str}}</button>
+    </div>
+    {{/hasvoiceover}}
+    <div class="pe-player-footer">
+        <div class="pe-progress-track"><div class="pe-progress-fill" id="pe-progress-fill" style="width:{{progress}}%"></div></div>
+        <div class="pe-footer-bar">
+            <div class="pe-dots" id="pe-dots">{{#dots}}<button type="button" class="pe-dot{{#active}} pe-dot-active{{/active}}" data-index="{{index}}" aria-label="{{label}}"></button>{{/dots}}</div>
+            <div class="pe-audio-instruction" id="pe-audio-instruction">{{#hasvoiceover}}{{{icons.headphones}}}<span id="pe-audio-instruction-text">{{#str}}pl_listen, mod_productexplainer{{/str}}</span>{{/hasvoiceover}}</div>
+            {{#hasquiz}}<button type="button" class="pe-quiz-cta-btn" id="pe-quiz-cta-btn" style="display:none">{{{icons.zap}}}{{#str}}pl_checkunderstanding, mod_productexplainer{{/str}}</button>{{/hasquiz}}
+            {{#hascertificate}}<button type="button" class="pe-cert-footer-btn" id="pe-cert-footer-btn" style="display:none">{{{icons.award}}}{{#str}}pl_yourcertificate, mod_productexplainer{{/str}}</button>{{/hascertificate}}
+            <div class="pe-footer-right">
+                {{#hasvoiceover}}<button type="button" class="pe-audio-btn" id="pe-audio-btn" title="{{#str}}pl_playnarration, mod_productexplainer{{/str}}">{{{icons.play}}}</button>{{/hasvoiceover}}
+                <span class="pe-page-counter" id="pe-counter">{{counter}}</span>
+            </div>
+        </div>
+    </div>
+    {{#hasquiz}}<div class="pe-quiz-overlay" id="pe-quiz-overlay"></div>{{/hasquiz}}
+</div>

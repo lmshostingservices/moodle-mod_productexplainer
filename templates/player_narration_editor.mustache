@@ -1,0 +1,66 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_productexplainer/player_narration_editor
+
+    Narration scripts of every slide, for the teacher to edit.
+
+    Context variables required for this template:
+    * ownaivoice - whether narration is spoken by the site's own AI
+    * slides - list of {idx, label, text, state, omitted}
+    * icons - the fixed inline SVG icons of the player module, by name
+
+    Example context (json):
+    {
+        "ownaivoice": false,
+        "slides": [
+            {
+                "idx": 0,
+                "label": "Slide 1: Welcome",
+                "text": "Welcome to this deck.",
+                "state": "",
+                "omitted": false
+            }
+        ],
+        "icons": {
+            "edit": "<svg viewBox=\"0 0 24 24\"></svg>"
+        }
+    }
+}}
+<div class="pe-narration-editor">
+    <div class="pe-narration-header" id="pe-narration-header">
+        <div class="pe-narration-header-left">
+            <span class="pe-narration-header-icon">{{{icons.edit}}}</span>
+            <div>
+                <p class="pe-narration-title">{{#str}}pl_narration_title, mod_productexplainer{{/str}}</p>
+                <p class="pe-narration-desc">{{#ownaivoice}}{{#str}}pl_narration_desc_ownai, mod_productexplainer{{/str}}{{/ownaivoice}}{{^ownaivoice}}{{#str}}pl_narration_desc_credits, mod_productexplainer{{/str}}{{/ownaivoice}}</p>
+            </div>
+        </div>
+        <button class="pe-narration-toggle-btn" id="pe-narration-toggle-btn" type="button"><svg viewBox="0 0 24 24" width="16" height="16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" fill="none"><polyline points="6 9 12 15 18 9"/></svg><span>{{#str}}pl_expand, mod_productexplainer{{/str}}</span></button>
+    </div>
+    <div class="pe-narration-body" id="pe-narration-body" style="display:none">
+        {{#slides}}
+        <div class="pe-narration-slide-item">
+            <label class="pe-narration-slide-label" for="pe-narration-text-{{idx}}">{{label}}</label>
+            <textarea class="pe-narration-ta" id="pe-narration-text-{{idx}}" data-narration-idx="{{idx}}" rows="4">{{text}}</textarea>
+            <p role="status" id="pe-narration-state-{{idx}}">{{state}}</p>
+            <button type="button" class="pe-btn pe-btn-secondary pe-btn-sm" data-narration-auto="{{idx}}">{{#str}}pl_useslidetext, mod_productexplainer{{/str}}</button>
+            <label><input type="checkbox" data-narration-omit="{{idx}}"{{#omitted}} checked{{/omitted}}> {{#str}}pl_omitnarration, mod_productexplainer{{/str}}</label>
+        </div>
+        {{/slides}}
+    </div>
+</div>

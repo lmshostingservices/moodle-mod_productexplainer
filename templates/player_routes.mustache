@@ -1,0 +1,68 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_productexplainer/player_routes
+
+    First screen of the slide editor: choose a product deck or a concept deck.
+
+    Context variables required for this template:
+    * icons - the fixed inline SVG icons of the player module, by name
+
+    Example context (json):
+    {
+        "icons": {
+            "check": "<svg viewBox=\"0 0 24 24\"></svg>"
+        }
+    }
+}}
+<div class="pe-builder pe-route-selection">
+    <div class="pe-builder-header">
+        <div class="pe-builder-icon">{{{icons.sparkles}}}</div>
+        <div>
+            <p class="pe-builder-title">{{#str}}pl_pluginname, mod_productexplainer{{/str}}</p>
+            <p class="pe-builder-subtitle">{{#str}}pl_route_subtitle, mod_productexplainer{{/str}}</p>
+        </div>
+    </div>
+    <div class="pe-route-cards">
+    <div class="pe-route-card" id="pe-route-product">
+        <div class="pe-route-card-icon pe-route-card-icon--product">{{{icons.box}}}</div>
+        <p class="pe-route-card-title">{{#str}}pl_route_product_title, mod_productexplainer{{/str}}</p>
+        <p class="pe-route-card-desc">{{#str}}pl_route_product_desc, mod_productexplainer{{/str}}</p>
+        <ul class="pe-route-card-list">
+            <li>{{{icons.check}}}{{#str}}pl_route_product_li1, mod_productexplainer{{/str}}</li>
+            <li>{{{icons.check}}}{{#str}}pl_route_product_li2, mod_productexplainer{{/str}}</li>
+            <li>{{{icons.check}}}{{#str}}pl_route_li_voiceover, mod_productexplainer{{/str}}</li>
+            <li>{{{icons.check}}}{{#str}}pl_route_li_quiz, mod_productexplainer{{/str}}</li>
+            <li>{{{icons.check}}}{{#str}}pl_route_product_li5, mod_productexplainer{{/str}}</li>
+        </ul>
+        <button type="button" class="pe-btn pe-btn-primary pe-route-btn" id="pe-route-product-btn">{{{icons.sparkles}}}{{#str}}pl_route_product_btn, mod_productexplainer{{/str}}</button>
+    </div>
+    <div class="pe-route-card" id="pe-route-concept">
+        <div class="pe-route-card-icon pe-route-card-icon--concept">{{{icons.lightbulb}}}</div>
+        <p class="pe-route-card-title">{{#str}}pl_route_concept_title, mod_productexplainer{{/str}}</p>
+        <p class="pe-route-card-desc">{{#str}}pl_route_concept_desc, mod_productexplainer{{/str}}</p>
+        <ul class="pe-route-card-list">
+            <li>{{{icons.check}}}{{#str}}pl_route_concept_li1, mod_productexplainer{{/str}}</li>
+            <li>{{{icons.check}}}{{#str}}pl_route_concept_li2, mod_productexplainer{{/str}}</li>
+            <li>{{{icons.check}}}{{#str}}pl_route_li_voiceover, mod_productexplainer{{/str}}</li>
+            <li>{{{icons.check}}}{{#str}}pl_route_li_quiz, mod_productexplainer{{/str}}</li>
+            <li>{{{icons.check}}}{{#str}}pl_route_concept_li5, mod_productexplainer{{/str}}</li>
+        </ul>
+        <button type="button" class="pe-btn pe-btn-concept pe-route-btn" id="pe-route-concept-btn">{{{icons.lightbulb}}}{{#str}}pl_route_concept_btn, mod_productexplainer{{/str}}</button>
+    </div>
+    </div>
+</div>

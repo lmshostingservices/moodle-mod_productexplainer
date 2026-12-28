@@ -22,7 +22,9 @@
  */
 /* eslint-disable max-len -- long inline SVG and HTML template strings are kept verbatim. */
 /* jshint ignore:start */
-define('mod_productexplainer/report', ['core/ajax', 'core/str'], function(Ajax, Str) {
+define('mod_productexplainer/report', [
+    'core/ajax', 'core/str', 'core/templates', 'core/notification'
+], function(Ajax, Str, Templates, Notification) {
     'use strict';
 
     var cfg = {};
@@ -116,15 +118,109 @@ s = secs % 60;
         return v;
     }
 
-    // ── SVG Chart Helpers ────────────────────────────────────────────────────
+    // ── Rendering ────────────────────────────────────────────────────────────
+    // The newest render asked for in each element, so that a slow render never replaces a newer one.
+    var renderTokens = new WeakMap();
+
     /**
+     * Render one of the plugin's templates into an element.
      *
-     * @param {*} w
-     * @param {*} h
-     * @param {*} content
+     * @param {HTMLElement} el element whose contents are replaced
+     * @param {string} name template name without the component
+     * @param {object} context template context
      */
-    function makeSvg(w, h, content) {
-        return '<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 ' + w + ' ' + h + '" style="display:block;overflow:visible">' + content + '</svg>';
+    function renderInto(el, name, context) {
+        var token = (renderTokens.get(el) || 0) + 1;
+        renderTokens.set(el, token);
+        Templates.renderForPromise('mod_productexplainer/' + name, context).then(function(result) {
+            if (renderTokens.get(el) === token) {
+                Templates.replaceNodeContents(el, result.html, result.js);
+            }
+            return null;
+        }).catch(Notification.exception);
+    }
+
+    /**
+     * Show a short note instead of a chart.
+     *
+     * @param {HTMLElement} el element whose contents are replaced
+     * @param {string} message the note
+     */
+    function showMessage(el, message) {
+        renderInto(el, 'report_message', {message: message});
+    }
+
+    /**
+     * CSS class of a score badge.
+     *
+     * @param {number} score score in percent
+     * @returns {string}
+     */
+    function scoreClass(score) {
+        // eslint-disable-next-line no-nested-ternary
+        return score >= 80 ? 'pe-rpt-score--good' : score >= 60 ? 'pe-rpt-score--ok' : 'pe-rpt-score--low';
+    }
+
+    /**
+     * Shorten a chart label.
+     *
+     * @param {*} text the label
+     * @param {number} max longest length to keep
+     * @returns {string}
+     */
+    function shorten(text, max) {
+        text = String(text || '');
+        return text.length > max ? text.slice(0, max - 1) + '\u2026' : text;
+    }
+
+    // ── Chart Helpers ────────────────────────────────────────────────────────
+    /**
+     * A text of a chart.
+     *
+     * @param {number} x position
+     * @param {number} y position
+     * @param {*} value the text
+     * @param {string} anchor start, middle or end
+     * @param {number} size font size
+     * @param {string} fill colour
+     * @param {number} [weight] font weight
+     * @returns {object}
+     */
+    function chartText(x, y, value, anchor, size, fill, weight) {
+        return {x: x, y: y, value: String(value), anchor: anchor, size: size, fill: fill, weight: weight || 400};
+    }
+
+    /**
+     * Draw a chart.
+     *
+     * @param {HTMLElement} el element whose contents are replaced
+     * @param {object} chart title, width, height and the shapes to draw
+     */
+    function drawChart(el, chart) {
+        renderInto(el, 'report_chart', Object.assign({
+            title: '', lines: [], rects: [], paths: [], circles: [], texts: [], hasnotes: false, hardest: '', easiest: ''
+        }, chart));
+    }
+
+    /**
+     * Horizontal grid lines with their values, and the base line.
+     *
+     * @param {object} box left, top, width and height of the plot area
+     * @param {number} max highest value
+     * @param {string} unit text after each value
+     * @param {number} size font size of the values
+     * @returns {{lines: Array, texts: Array}}
+     */
+    function chartGrid(box, max, unit, size) {
+        var grid = {lines: [], texts: []};
+        for (var i = 0; i <= 4; i++) {
+            var y = box.top + box.height - (i / 4) * box.height;
+            grid.lines.push({x1: box.left, y1: y, x2: box.left + box.width, y2: y, stroke: '#e5e7eb', width: 1});
+            grid.texts.push(chartText(box.left - 6, y + 4, Math.round(max * i / 4) + unit, 'end', size, '#9ca3af'));
+        }
+        var base = box.top + box.height;
+        grid.lines.push({x1: box.left, y1: base, x2: box.left + box.width, y2: base, stroke: '#d1d5db', width: 1.5});
+        return grid;
     }
 
     /**
@@ -136,48 +232,32 @@ s = secs % 60;
      */
     function renderBarChart(el, labels, values, opts) {
         opts = opts || {};
-        var color = opts.color || '#3b82f6';
         var unit = opts.unit || '';
-        var title = opts.title || '';
         var max = opts.max || Math.max.apply(null, values.concat([1]));
-        var n = values.length;
-        if (!n) {
- el.innerHTML = '<p class="pe-rpt-nodata">' + esc(lang('rpt_nodata')) + '</p>'; return;
-}
-        var W = 640,
-H = 260,
-pL = 44,
-pR = 20,
-pT = 28,
-pB = 52;
-        var cW = W - pL - pR,
-cH = H - pT - pB;
-        var gap = cW / n,
-bW = Math.min(52, Math.max(10, gap * 0.6));
-        var c = '';
-        for (var gi = 0; gi <= 4; gi++) {
-            var gy = pT + cH - (gi / 4) * cH;
-            c += '<line x1="' + pL + '" y1="' + gy + '" x2="' + (pL + cW) + '" y2="' + gy + '" stroke="#e5e7eb" stroke-width="1"/>';
-            c += '<text x="' + (pL - 6) + '" y="' + (gy + 4) + '" text-anchor="end" font-size="10" fill="#9ca3af">' + Math.round(max * gi / 4) + unit + '</text>';
+        if (!values.length) {
+            showMessage(el, lang('rpt_nodata'));
+            return;
         }
-        c += '<line x1="' + pL + '" y1="' + (pT + cH) + '" x2="' + (pL + cW) + '" y2="' + (pT + cH) + '" stroke="#d1d5db" stroke-width="1.5"/>';
-        for (var i = 0; i < n; i++) {
-            var val = values[i] || 0;
-            var bH = Math.max(val > 0 ? 3 : 0, (val / max) * cH);
-            var bx = pL + gap * i + gap / 2 - bW / 2;
-            var by = pT + cH - bH;
-            var fc = opts.colorFn ? opts.colorFn(val, i) : color;
-            c += '<rect x="' + bx + '" y="' + by + '" width="' + bW + '" height="' + bH + '" rx="4" fill="' + fc + '" opacity="0.88"/>';
-            if (val > 0) {
- c += '<text x="' + (bx + bW / 2) + '" y="' + (by - 5) + '" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">' + val + unit + '</text>';
-}
-            var lbl = String(labels[i] || '');
-            if (lbl.length > 14) {
- lbl = lbl.slice(0, 13) + '\u2026';
-}
-            c += '<text x="' + (bx + bW / 2) + '" y="' + (pT + cH + 16) + '" text-anchor="middle" font-size="9" fill="#6b7280">' + esc(lbl) + '</text>';
-        }
-        el.innerHTML = (title ? '<div class="pe-rpt-chart-title">' + esc(title) + '</div>' : '') + makeSvg(W, H, c);
+        var box = {left: 44, top: 28, width: 576, height: 180};
+        var gap = box.width / values.length;
+        var barWidth = Math.min(opts.barmax || 52, Math.max(10, gap * 0.6));
+        var grid = chartGrid(box, max, unit, 10);
+        var rects = [];
+        values.forEach(function(value, i) {
+            value = value || 0;
+            var height = Math.max(value > 0 ? 3 : 0, (value / max) * box.height);
+            var x = box.left + gap * i + gap / 2 - barWidth / 2;
+            var y = box.top + box.height - height;
+            rects.push({
+                x: x, y: y, width: barWidth, height: height, rx: 4, opacity: 0.88,
+                fill: opts.colorFn ? opts.colorFn(value, i) : opts.color || '#3b82f6'
+            });
+            if (value > 0) {
+                grid.texts.push(chartText(x + barWidth / 2, y - 5, value + unit, 'middle', 10, '#374151', 600));
+            }
+            grid.texts.push(chartText(x + barWidth / 2, box.top + box.height + 16, shorten(labels[i], 14), 'middle', 9, '#6b7280'));
+        });
+        drawChart(el, {title: opts.title || '', width: 640, height: 260, lines: grid.lines, rects: rects, texts: grid.texts});
     }
 
     /**
@@ -189,44 +269,41 @@ bW = Math.min(52, Math.max(10, gap * 0.6));
      */
     function renderHorizBar(el, labels, values, opts) {
         opts = opts || {};
-        var color = opts.color || '#8b5cf6';
         var unit = opts.unit || '%';
-        var title = opts.title || '';
         var max = opts.max || 100;
-        var n = labels.length;
-        if (!n) {
- el.innerHTML = '<p class="pe-rpt-nodata">' + esc(lang('rpt_nodata')) + '</p>'; return;
-}
-        var W = 640,
-pL = 180,
-pR = 68,
-pT = 16,
-pB = 16;
-        var bH = 24,
-rH = 44;
-        var H = pT + n * rH + pB;
-        var cW = W - pL - pR;
-        var c = '';
-        for (var i = 0; i < n; i++) {
-            var val = values[i] || 0;
-            var bw = Math.max(0, (val / max) * cW);
-            var by = pT + rH * i + (rH - bH) / 2;
-            if (i % 2 === 0) {
- c += '<rect x="0" y="' + (pT + rH * i) + '" width="' + W + '" height="' + rH + '" fill="#f9fafb"/>';
-}
-            var lbl = String(labels[i] || '');
-            if (lbl.length > 28) {
- lbl = lbl.slice(0, 27) + '\u2026';
-}
-            c += '<text x="' + (pL - 10) + '" y="' + (by + bH / 2 + 4) + '" text-anchor="end" font-size="11" fill="#374151">' + esc(lbl) + '</text>';
-            c += '<rect x="' + pL + '" y="' + by + '" width="' + cW + '" height="' + bH + '" rx="4" fill="#f3f4f6"/>';
-            if (bw > 0) {
-                var fc = opts.colorFn ? opts.colorFn(val, max) : color;
-                c += '<rect x="' + pL + '" y="' + by + '" width="' + bw + '" height="' + bH + '" rx="4" fill="' + fc + '"/>';
-            }
-            c += '<text x="' + (pL + cW + 8) + '" y="' + (by + bH / 2 + 4) + '" font-size="11" font-weight="600" fill="#374151">' + val + unit + '</text>';
+        if (!labels.length) {
+            showMessage(el, lang('rpt_nodata'));
+            return;
         }
-        el.innerHTML = (title ? '<div class="pe-rpt-chart-title">' + esc(title) + '</div>' : '') + makeSvg(W, H, c);
+        var left = 180;
+        var top = 16;
+        var rowHeight = 44;
+        var barHeight = 24;
+        var plotWidth = 392;
+        var width = 640;
+        var rects = [];
+        var texts = [];
+        labels.forEach(function(label, i) {
+            var value = values[i] || 0;
+            var bar = Math.max(0, (value / max) * plotWidth);
+            var y = top + rowHeight * i + (rowHeight - barHeight) / 2;
+            var middle = y + barHeight / 2 + 4;
+            if (i % 2 === 0) {
+                rects.push({x: 0, y: top + rowHeight * i, width: width, height: rowHeight, rx: 0, opacity: 1, fill: '#f9fafb'});
+            }
+            rects.push({x: left, y: y, width: plotWidth, height: barHeight, rx: 4, opacity: 1, fill: '#f3f4f6'});
+            if (bar > 0) {
+                rects.push({
+                    x: left, y: y, width: bar, height: barHeight, rx: 4, opacity: 1,
+                    fill: opts.colorFn ? opts.colorFn(value, max) : opts.color || '#8b5cf6'
+                });
+            }
+            texts.push(chartText(left - 10, middle, shorten(label, 28), 'end', 11, '#374151'));
+            texts.push(chartText(left + plotWidth + 8, middle, value + unit, 'start', 11, '#374151', 600));
+        });
+        drawChart(el, Object.assign({
+            title: opts.title || '', width: width, height: top * 2 + labels.length * rowHeight, rects: rects, texts: texts
+        }, opts.notes));
     }
 
     /**
@@ -237,32 +314,16 @@ rH = 44;
      * @param {*} opts
      */
     function renderDonut(el, value, max, opts) {
-        opts = opts || {};
-        var color = opts.color || '#3b82f6';
-        var label = opts.label || '';
-        var sub = opts.sub || '';
-        var size = 148,
-cx = 74,
-cy = 74,
-r = 54,
-sw = 13;
-        var pct = max > 0 ? Math.min(1, value / max) : 0;
-        var circ = 2 * Math.PI * r;
-        var offset = circ * (1 - pct);
-        var c = '';
-        c += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="#e5e7eb" stroke-width="' + sw + '"/>';
-        c += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + color + '" stroke-width="' + sw + '" stroke-linecap="round"';
-        c += ' stroke-dasharray="' + circ + '" stroke-dashoffset="' + offset + '" transform="rotate(-90 ' + cx + ' ' + cy + ')"/>';
-        c += '<text x="' + cx + '" y="' + (cy + 1) + '" text-anchor="middle" dominant-baseline="middle" font-size="22" font-weight="700" fill="#111827">' + Math.round(pct * 100) + '%</text>';
-        if (sub) {
- c += '<text x="' + cx + '" y="' + (cy + 18) + '" text-anchor="middle" font-size="9" fill="#6b7280">' + esc(sub) + '</text>';
-}
-        var html = '<div style="display:flex;align-items:center;gap:20px">' + makeSvg(size, size, c);
-        if (label) {
- html += '<div class="pe-rpt-donut-label"><div class="pe-rpt-donut-title">' + esc(label) + '</div>' + (sub ? '<div class="pe-rpt-donut-sub">' + esc(sub) + '</div>' : '') + '</div>';
-}
-        html += '</div>';
-        el.innerHTML = html;
+        var share = max > 0 ? Math.min(1, value / max) : 0;
+        var circumference = 2 * Math.PI * 54;
+        renderInto(el, 'report_donut', {
+            color: opts.color,
+            circumference: circumference,
+            offset: circumference * (1 - share),
+            percent: Math.round(share * 100),
+            label: opts.label,
+            sub: opts.sub
+        });
     }
 
     /**
@@ -275,52 +336,34 @@ sw = 13;
     function renderLineChart(el, labels, values, opts) {
         opts = opts || {};
         var color = opts.color || '#3b82f6';
-        var title = opts.title || '';
-        var n = values.length;
-        if (n < 2) {
- el.innerHTML = '<p class="pe-rpt-nodata">' + esc(lang('rpt_needs2')) + '</p>'; return;
-}
-        var W = 640,
-H = 200,
-pL = 44,
-pR = 20,
-pT = 24,
-pB = 40;
-        var cW = W - pL - pR,
-cH = H - pT - pB;
-        var maxV = Math.max.apply(null, values.concat([100])),
-minV = 0;
-        var c = '';
-        for (var gi = 0; gi <= 4; gi++) {
-            var gy = pT + cH - (gi / 4) * cH;
-            c += '<line x1="' + pL + '" y1="' + gy + '" x2="' + (pL + cW) + '" y2="' + gy + '" stroke="#e5e7eb" stroke-width="1"/>';
-            c += '<text x="' + (pL - 6) + '" y="' + (gy + 4) + '" text-anchor="end" font-size="9" fill="#9ca3af">' + Math.round(maxV * gi / 4) + '</text>';
+        if (values.length < 2) {
+            showMessage(el, lang('rpt_needs2'));
+            return;
         }
-        var pts = values.map(function(v, i) {
-            return [pL + (i / (n - 1)) * cW, pT + cH - ((v - minV) / (maxV - minV)) * cH];
+        var box = {left: 44, top: 24, width: 576, height: 136};
+        var base = box.top + box.height;
+        var max = Math.max.apply(null, values.concat([100]));
+        var grid = chartGrid(box, max, '', 9);
+        var points = values.map(function(value, i) {
+            return {cx: box.left + (i / (values.length - 1)) * box.width, cy: base - (value / max) * box.height, fill: color};
         });
-        var ap = 'M' + pts[0][0] + ',' + (pT + cH) + ' L' + pts[0][0] + ',' + pts[0][1];
-        for (var j = 1; j < pts.length; j++) {
- ap += ' L' + pts[j][0] + ',' + pts[j][1];
-}
-        ap += ' L' + pts[pts.length - 1][0] + ',' + (pT + cH) + ' Z';
-        c += '<path d="' + ap + '" fill="' + color + '" opacity="0.10"/>';
-        var lp = 'M' + pts[0][0] + ',' + pts[0][1];
-        for (var k = 1; k < pts.length; k++) {
- lp += ' L' + pts[k][0] + ',' + pts[k][1];
-}
-        c += '<path d="' + lp + '" fill="none" stroke="' + color + '" stroke-width="2.5" stroke-linejoin="round"/>';
-        for (var m = 0; m < pts.length; m++) {
-            c += '<circle cx="' + pts[m][0] + '" cy="' + pts[m][1] + '" r="4.5" fill="' + color + '" stroke="#fff" stroke-width="2"/>';
-            c += '<text x="' + pts[m][0] + '" y="' + (pts[m][1] - 9) + '" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">' + values[m] + '%</text>';
-            var lbl = String(labels[m] || '');
-            if (lbl.length > 10) {
- lbl = lbl.slice(0, 9) + '\u2026';
-}
-            c += '<text x="' + pts[m][0] + '" y="' + (pT + cH + 16) + '" text-anchor="middle" font-size="9" fill="#6b7280">' + esc(lbl) + '</text>';
-        }
-        c += '<line x1="' + pL + '" y1="' + (pT + cH) + '" x2="' + (pL + cW) + '" y2="' + (pT + cH) + '" stroke="#d1d5db" stroke-width="1.5"/>';
-        el.innerHTML = (title ? '<div class="pe-rpt-chart-title">' + esc(title) + '</div>' : '') + makeSvg(W, H, c);
+        var line = points.map(function(point) {
+            return point.cx + ',' + point.cy;
+        }).join(' L');
+        points.forEach(function(point, i) {
+            grid.texts.push(chartText(point.cx, point.cy - 9, values[i] + '%', 'middle', 10, '#374151', 600));
+            grid.texts.push(chartText(point.cx, base + 16, shorten(labels[i], 10), 'middle', 9, '#6b7280'));
+        });
+        drawChart(el, {
+            title: opts.title || '', width: 640, height: 200, lines: grid.lines, circles: points, texts: grid.texts,
+            paths: [
+                {
+                    d: 'M' + box.left + ',' + base + ' L' + line + ' L' + (box.left + box.width) + ',' + base + ' Z',
+                    fill: color, stroke: 'none', width: 0, opacity: 0.1
+                },
+                {d: 'M' + line, fill: 'none', stroke: color, width: 2.5, opacity: 1}
+            ]
+        });
     }
 
     // ── KPI Cards ────────────────────────────────────────────────────────────
@@ -349,17 +392,14 @@ minV = 0;
         var passRate = total ? Math.round(attempts.filter(function(a) {
  return a.score >= 60;
 }).length / total * 100) : 0;
-        var kpis = [
-            {val: total, label: lang('rpt_totalattempts'), color: '#3b82f6'},
-            {val: uniqueIds.length, label: lang('rpt_students'), color: '#8b5cf6'},
+        renderInto(el, 'report_kpis', {kpis: [
+            {value: String(total), label: lang('rpt_totalattempts'), color: '#3b82f6'},
+            {value: String(uniqueIds.length), label: lang('rpt_students'), color: '#8b5cf6'},
             // eslint-disable-next-line no-nested-ternary
-            {val: avgScore + '%', label: lang('rpt_avgscore'), color: avgScore >= 80 ? '#22c55e' : avgScore >= 60 ? '#f59e0b' : '#ef4444'},
-            {val: fmtTime(avgT), label: lang('rpt_avgcompletion'), color: '#10b981'},
-            {val: passRate + '%', label: lang('rpt_passrate'), color: '#22c55e'}
-        ];
-        el.innerHTML = '<div class="pe-rpt-kpi-row">' + kpis.map(function(k) {
-            return '<div class="pe-rpt-kpi"><div class="pe-rpt-kpi-val" style="color:' + k.color + '">' + esc(String(k.val)) + '</div><div class="pe-rpt-kpi-lbl">' + esc(k.label) + '</div></div>';
-        }).join('') + '</div>';
+            {value: avgScore + '%', label: lang('rpt_avgscore'), color: avgScore >= 80 ? '#22c55e' : avgScore >= 60 ? '#f59e0b' : '#ef4444'},
+            {value: fmtTime(avgT), label: lang('rpt_avgcompletion'), color: '#10b981'},
+            {value: passRate + '%', label: lang('rpt_passrate'), color: '#22c55e'}
+        ]});
     }
 
     // ── CSV Download ─────────────────────────────────────────────────────────
@@ -417,35 +457,13 @@ minV = 0;
 }
             });
             var dColors = ['#ef4444', '#f97316', '#f59e0b', '#22c55e', '#3b82f6'];
-            var maxC = Math.max.apply(null, counts.concat([1]));
-            var W = 640,
-H = 260,
-pL = 44,
-pR = 20,
-pT = 28,
-pB = 52;
-            var cW = W - pL - pR,
-cH = H - pT - pB;
-            var gap = cW / 5,
-bW = gap * 0.6;
-            var c = '';
-            for (var gi = 0; gi <= 4; gi++) {
-                var gy = pT + cH - (gi / 4) * cH;
-                c += '<line x1="' + pL + '" y1="' + gy + '" x2="' + (pL + cW) + '" y2="' + gy + '" stroke="#e5e7eb" stroke-width="1"/>';
-                c += '<text x="' + (pL - 6) + '" y="' + (gy + 4) + '" text-anchor="end" font-size="10" fill="#9ca3af">' + Math.round(maxC * gi / 4) + '</text>';
-            }
-            c += '<line x1="' + pL + '" y1="' + (pT + cH) + '" x2="' + (pL + cW) + '" y2="' + (pT + cH) + '" stroke="#d1d5db" stroke-width="1.5"/>';
-            for (var i = 0; i < 5; i++) {
-                var bH = Math.max(counts[i] > 0 ? 3 : 0, (counts[i] / maxC) * cH);
-                var bx = pL + gap * i + gap / 2 - bW / 2;
-                var by = pT + cH - bH;
-                c += '<rect x="' + bx + '" y="' + by + '" width="' + bW + '" height="' + bH + '" rx="4" fill="' + dColors[i] + '" opacity="0.88"/>';
-                if (counts[i] > 0) {
- c += '<text x="' + (bx + bW / 2) + '" y="' + (by - 5) + '" text-anchor="middle" font-size="11" font-weight="600" fill="#374151">' + counts[i] + '</text>';
-}
-                c += '<text x="' + (bx + bW / 2) + '" y="' + (pT + cH + 16) + '" text-anchor="middle" font-size="10" fill="#6b7280">' + esc(bands[i]) + '</text>';
-            }
-            distEl.innerHTML = '<div class="pe-rpt-chart-title">' + esc(lang('rpt_scoredist')) + '</div>' + makeSvg(W, H, c);
+            renderBarChart(distEl, bands, counts, {
+                title: lang('rpt_scoredist'),
+                barmax: 70,
+                colorFn: function(value, i) {
+                    return dColors[i];
+                }
+            });
         }
 
         // Avg score donut
@@ -472,7 +490,7 @@ bW = gap * 0.6;
  return a.score;
 }), {title: lang('rpt_trendall'), color: '#8b5cf6'});
             } else {
-                timelineEl.innerHTML = '<p class="pe-rpt-nodata">' + esc(lang('rpt_needs2')) + '</p>';
+                showMessage(timelineEl, lang('rpt_needs2'));
             }
         }
 
@@ -503,22 +521,23 @@ bW = gap * 0.6;
                 var qVals = qKeys.map(function(k) {
                     var m = qMap[k]; return m.total ? Math.round(m.correct / m.total * 100) : 0;
                 });
+                var minPct = Math.min.apply(null, qVals);
+                var maxPct = Math.max.apply(null, qVals);
                 renderHorizBar(qdEl, qLabels, qVals, {
                     title: lang('rpt_qdifficulty'),
                     unit: '%', max: 100,
                     colorFn: function(v) {
- // eslint-disable-next-line no-nested-ternary
- return v >= 80 ? '#22c55e' : v >= 60 ? '#f59e0b' : '#ef4444';
-}
+                        // eslint-disable-next-line no-nested-ternary
+                        return v >= 80 ? '#22c55e' : v >= 60 ? '#f59e0b' : '#ef4444';
+                    },
+                    notes: {
+                        hasnotes: true,
+                        hardest: lang('rpt_hardest', {q: esc(qLabels[qVals.indexOf(minPct)]), pct: minPct}),
+                        easiest: lang('rpt_easiest', {q: esc(qLabels[qVals.indexOf(maxPct)]), pct: maxPct})
+                    }
                 });
-                var minPct = Math.min.apply(null, qVals),
-maxPct = Math.max.apply(null, qVals);
-                qdEl.innerHTML += '<div class="pe-rpt-annotations">'
-                    + '<div class="pe-rpt-ann pe-rpt-ann--hard">' + lang('rpt_hardest', {q: esc(qLabels[qVals.indexOf(minPct)]), pct: minPct}) + '</div>'
-                    + '<div class="pe-rpt-ann pe-rpt-ann--easy">' + lang('rpt_easiest', {q: esc(qLabels[qVals.indexOf(maxPct)]), pct: maxPct}) + '</div>'
-                    + '</div>';
             } else {
-                qdEl.innerHTML = '<p class="pe-rpt-nodata">' + esc(lang('rpt_noqdata')) + '</p>';
+                showMessage(qdEl, lang('rpt_noqdata'));
             }
         }
 
@@ -551,7 +570,7 @@ maxPct = Math.max.apply(null, qVals);
 });
                 renderBarChart(stEl, sLabels, sVals, {title: lang('rpt_avgslidetime'), unit: 's', color: '#10b981'});
             } else {
-                stEl.innerHTML = '<p class="pe-rpt-nodata">' + esc(lang('rpt_noslidetimes')) + '</p>';
+                showMessage(stEl, lang('rpt_noslidetimes'));
             }
         }
 
@@ -574,17 +593,17 @@ maxPct = Math.max.apply(null, qVals);
             }).sort(function(a, b) {
  return b.best - a.best;
 });
-            var th = '<div class="pe-rpt-chart-title">' + esc(lang('rpt_leaderboard')) + '</div><div class="pe-rpt-table-wrap"><table class="pe-rpt-table"><thead><tr><th>' + esc(lang('rpt_student')) + '</th><th>' + esc(lang('rpt_attempts')) + '</th><th>' + esc(lang('rpt_best')) + '</th><th>' + esc(lang('rpt_average')) + '</th><th>' + esc(lang('rpt_avgtime')) + '</th></tr></thead><tbody>';
-            var tb = rows.map(function(r, i) {
-                // eslint-disable-next-line no-nested-ternary
-                var cls = r.best >= 80 ? 'pe-rpt-score--good' : r.best >= 60 ? 'pe-rpt-score--ok' : 'pe-rpt-score--low';
-                return '<tr><td class="pe-rpt-td-name">' + (i < 3 ? '<span class="pe-rpt-rank pe-rpt-rank-' + (i + 1) + '">' + (i + 1) + '</span>' : '') + esc(r.name) + '</td>'
-                    + '<td class="pe-rpt-td-center">' + r.n + '</td>'
-                    + '<td class="pe-rpt-td-center"><span class="pe-rpt-score-badge ' + cls + '">' + r.best + '%</span></td>'
-                    + '<td class="pe-rpt-td-center">' + r.avgSc + '%</td>'
-                    + '<td class="pe-rpt-td-center">' + fmtTime(r.avgTm) + '</td></tr>';
-            }).join('');
-            tableEl.innerHTML = th + tb + '</tbody></table></div>';
+            renderInto(tableEl, 'report_leaderboard', {rows: rows.map(function(row, i) {
+                return {
+                    rank: i < 3 ? i + 1 : 0,
+                    name: row.name,
+                    attempts: row.n,
+                    scoreclass: scoreClass(row.best),
+                    best: row.best,
+                    average: row.avgSc,
+                    time: fmtTime(row.avgTm)
+                };
+            })});
         }
 
         // Class CSV export
@@ -629,12 +648,13 @@ maxPct = Math.max.apply(null, qVals);
         var detailEl = document.getElementById('pe-rpt-student-detail');
         if (!mine.length) {
             if (detailEl) {
- detailEl.innerHTML = '<p class="pe-rpt-nodata">' + esc(lang('rpt_noattemptsstudent')) + '</p>';
+ showMessage(detailEl, lang('rpt_noattemptsstudent'));
 }
             return;
         }
         if (detailEl) {
- detailEl.innerHTML = '';
+ renderTokens.set(detailEl, (renderTokens.get(detailEl) || 0) + 1);
+ detailEl.replaceChildren();
 }
 
         var latest = mine[mine.length - 1];
@@ -673,7 +693,7 @@ maxPct = Math.max.apply(null, qVals);
 }
                 });
             } else {
-                stEl.innerHTML = '<p class="pe-rpt-nodata">' + esc(lang('rpt_noslidetimesold')) + '</p>';
+                showMessage(stEl, lang('rpt_noslidetimesold'));
             }
         }
 
@@ -685,41 +705,41 @@ maxPct = Math.max.apply(null, qVals);
                 var correct = answers.filter(function(a) {
  return a.iscorrect;
 }).length;
-                var html = '<div class="pe-rpt-chart-title">' + esc(lang('rpt_qalatest', {score: latest.score, correct: correct, total: answers.length})) + '</div>';
-                html += '<div class="pe-rpt-qa-list">';
-                answers.forEach(function(a, i) {
-                    var ok = a.iscorrect;
-                    var L = ['A', 'B', 'C', 'D'];
-                    html += '<div class="pe-rpt-qa-item pe-rpt-qa-item--' + (ok ? 'correct' : 'incorrect') + '">';
-                    html += '<div class="pe-rpt-qa-icon">' + (ok ? '\u2713' : '\u2717') + '</div>';
-                    html += '<div class="pe-rpt-qa-body"><div class="pe-rpt-qa-qtext">' + esc(lang('rpt_qnum', i + 1)) + ': ' + esc(a.qtext || '') + '</div>';
-                    html += '<div class="pe-rpt-qa-ans pe-rpt-qa-ans--' + (ok ? 'correct' : 'incorrect') + '">';
-                    html += esc(ok ? lang('rpt_answeredcorrect', L[a.selectedidx] || '?')
-                               : lang('rpt_answeredwrong', {chosen: L[a.selectedidx] || '?', correct: L[a.correctidx] || '?'}));
-                    html += '</div></div></div>';
+                var letters = ['A', 'B', 'C', 'D'];
+                renderInto(qaEl, 'report_answers', {
+                    title: lang('rpt_qalatest', {score: latest.score, correct: correct, total: answers.length}),
+                    answers: answers.map(function(a, i) {
+                        var chosen = letters[a.selectedidx] || '?';
+                        return {
+                            result: a.iscorrect ? 'correct' : 'incorrect',
+                            mark: a.iscorrect ? '\u2713' : '\u2717',
+                            question: lang('rpt_qnum', i + 1) + ': ' + (a.qtext || ''),
+                            answer: a.iscorrect ? lang('rpt_answeredcorrect', chosen)
+                                : lang('rpt_answeredwrong', {chosen: chosen, correct: letters[a.correctidx] || '?'})
+                        };
+                    })
                 });
-                html += '</div>';
-                qaEl.innerHTML = html;
             } else {
-                qaEl.innerHTML = '<p class="pe-rpt-nodata">Knowledge check answers recorded for attempts made after the reporting upgrade.</p>';
+                showMessage(qaEl, lang('rpt_noqadetail'));
             }
         }
 
         // All attempts table
         var attEl = document.getElementById('pe-rpt-attempts-table');
         if (attEl) {
-            var html2 = '<div class="pe-rpt-chart-title">' + esc(lang('rpt_allattempts', mine.length)) + '</div><div class="pe-rpt-table-wrap"><table class="pe-rpt-table"><thead><tr><th>#</th><th>' + esc(lang('rpt_date')) + '</th><th>' + esc(lang('rpt_score')) + '</th><th>' + esc(lang('rpt_timetaken')) + '</th><th>' + esc(lang('rpt_route')) + '</th></tr></thead><tbody>';
-            mine.slice().reverse().forEach(function(a, i) {
-                var sc = a.score,
-// eslint-disable-next-line no-nested-ternary
-cls = sc >= 80 ? 'pe-rpt-score--good' : sc >= 60 ? 'pe-rpt-score--ok' : 'pe-rpt-score--low';
-                html2 += '<tr><td class="pe-rpt-td-center">' + (mine.length - i) + '</td><td>' + fmtDateTime(a.timecreated) + '</td>'
-                    + '<td class="pe-rpt-td-center"><span class="pe-rpt-score-badge ' + cls + '">' + sc + '%</span></td>'
-                    + '<td class="pe-rpt-td-center">' + fmtTime(a.timetaken) + '</td>'
-                    + '<td class="pe-rpt-td-center">' + esc(a.route || '') + '</td></tr>';
+            renderInto(attEl, 'report_attempts', {
+                title: lang('rpt_allattempts', mine.length),
+                rows: mine.slice().reverse().map(function(a, i) {
+                    return {
+                        num: mine.length - i,
+                        date: fmtDateTime(a.timecreated),
+                        scoreclass: scoreClass(a.score),
+                        score: a.score,
+                        time: fmtTime(a.timetaken),
+                        route: a.route || ''
+                    };
+                })
             });
-            html2 += '</tbody></table></div>';
-            attEl.innerHTML = html2;
         }
 
         // Student CSV export
@@ -812,15 +832,16 @@ cls = sc >= 80 ? 'pe-rpt-score--good' : sc >= 60 ? 'pe-rpt-score--ok' : 'pe-rpt-
             var sortedIds = Object.keys(users).sort(function(a, b) {
                 return (users[a].lastname + users[a].firstname).localeCompare(users[b].lastname + users[b].firstname);
             });
-            sel.innerHTML = '<option value="">' + esc(lang('rpt_selectstudentopt')) + '</option>' + sortedIds.map(function(uid) {
-                return '<option value="' + uid + '">' + esc(users[uid].firstname + ' ' + users[uid].lastname) + '</option>';
-            }).join('');
+            sel.replaceChildren(new Option(lang('rpt_selectstudentopt'), ''));
+            sortedIds.forEach(function(uid) {
+                sel.add(new Option(users[uid].firstname + ' ' + users[uid].lastname, uid));
+            });
             sel.addEventListener('change', function() {
                 var uid = parseInt(sel.value, 10);
                 if (!uid) {
                     var detailEl = document.getElementById('pe-rpt-student-detail');
                     if (detailEl) {
- detailEl.innerHTML = '<p class="pe-rpt-nodata">' + esc(lang('rpt_selectstudenthint')) + '</p>';
+ showMessage(detailEl, lang('rpt_selectstudenthint'));
 }
                     ['pe-rpt-score-trend', 'pe-rpt-student-slide-times', 'pe-rpt-qa-detail', 'pe-rpt-attempts-table', 'pe-rpt-student-export-row'].forEach(function(id) {
                         var el = document.getElementById(id); if (el) {
@@ -869,7 +890,10 @@ cls = sc >= 80 ? 'pe-rpt-score--good' : sc >= 60 ? 'pe-rpt-score--ok' : 'pe-rpt-
         fetchData(function(err, data) {
             if (err || !data || !data.success) {
                 if (loadingEl) {
- loadingEl.innerHTML = '<p class="pe-rpt-error">' + esc(lang('rpt_loaderror', err || (data && data.error) || lang('rpt_unknownerror'))) + '</p>';
+ var note = document.createElement('p');
+ note.className = 'pe-rpt-error';
+ note.textContent = lang('rpt_loaderror', err || (data && data.error) || lang('rpt_unknownerror'));
+ loadingEl.replaceChildren(note);
 }
                 return;
             }
